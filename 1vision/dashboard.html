@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en" style="visibility: hidden;">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Vision Attendance Record — Dashboard</title>
+  <script>
+    const dashboardSession = (() => {
+      try {
+        const savedSession = localStorage.getItem('nexuscorp_active_session_v2');
+        const session = savedSession ? JSON.parse(savedSession) : null;
+        if (
+          session &&
+          (session.role === 'admin' || session.role === 'employee') &&
+          typeof session.name === 'string' &&
+          session.name.trim()
+        ) {
+          document.documentElement.style.visibility = 'visible';
+          return session;
+        }
+      } catch {
+        // Redirect when browser storage is unavailable or the saved session is invalid.
+      }
+
+      window.location.replace('login.html');
+      return null;
+    })();
+  </script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- html2pdf.js for Direct High-Resolution Executive PDF Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#c24914',
+              light: '#e6631a',
+              dark: '#8c2214',
+            },
+            royal: {
+              DEFAULT: '#d95b16',
+            },
+            accent: {
+              DEFAULT: '#f58200',
+              hover: '#d96e00',
+              light: '#fff4eb',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Warm 1Vision Sunset Orange-Crimson Gradient Background */
+    .brand-orange-bg {
+      background:
+        radial-gradient(circle at 12% 15%, rgba(251, 176, 92, 0.72) 0%, transparent 46%),
+        radial-gradient(circle at 86% 14%, rgba(145, 29, 20, 0.88) 0%, transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(140, 26, 22, 0.92) 0%, transparent 52%),
+        radial-gradient(circle at 88% 85%, rgba(248, 152, 62, 0.75) 0%, transparent 48%),
+        linear-gradient(135deg, #f39543 0%, #e45d14 48%, #9b2416 100%);
+    }
+
+    /* Executive A4 PDF Document Styling (794px = 210mm at 96dpi) */
+    .pdf-a4-sheet {
+      width: 794px;
+      min-height: 1122px;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    .pdf-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .pdf-table thead {
+      display: table-header-group;
+    }
+
+    .pdf-table tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    /* Print stylesheet fallback */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #pdf-export-target, #pdf-export-target * {
+        visibility: visible;
+      }
+      #pdf-export-target {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#f4f7fb] text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="no-print hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center gap-3 text-red-600 mb-3">
+        <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Delete Attendance Record?</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6">
+        Are you sure you want to remove this attendance record? This action cannot be undone.
+      </p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirm-ok" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition shadow-sm cursor-pointer">
+          Delete Record
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIVE PDF PREVIEW MODAL ==================== -->
+  <div id="pdf-preview-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex flex-col">
+    <!-- Modal Top Control Bar -->
+    <div class="bg-navy text-white px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 shrink-0 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-accent flex items-center justify-center">
+          <i data-lucide="file-check-2" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h3 class="text-sm sm:text-base font-bold leading-tight">Executive PDF Document Preview (A4 Format)</h3>
+          <p class="text-xs text-slate-200">Inspect formatting, KPI summary, and authorization signature blocks before export</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="window.print()"
+          class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
+        >
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          Print
+        </button>
+        <button
+          type="button"
+          onclick="downloadProfessionalPDF()"
+          class="px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-md cursor-pointer"
+        >
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          Download PDF Now
+        </button>
+        <button
+          type="button"
+          onclick="closePdfPreview()"
+          class="p-2 rounded-xl bg-white/10 hover:bg-rose-500 text-white transition cursor-pointer"
+          title="Close Preview"
+        >
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable A4 Paper Viewport -->
+    <div class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
+      <div id="pdf-preview-mount" class="shadow-2xl rounded-xs overflow-hidden bg-white">
+        <!-- Executive A4 template injected here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Off-Screen Render Container for Direct One-Click PDF Generation -->
+  <div id="pdf-offscreen-host" style="position: fixed; left: -10000px; top: 0; z-index: -1;" aria-hidden="true"></div>
+
+  <!-- ==================== MAIN DASHBOARD SHELL ==================== -->
+  <div id="app-view" class="flex-1 flex flex-col lg:flex-row min-h-screen">
+
+    <!-- Sidebar Navigation -->
+    <aside class="no-print w-full lg:w-64 brand-orange-bg text-white flex flex-col justify-between shrink-0">
+      <div>
+        <!-- Brand Logo -->
+        <div class="p-5 flex items-center justify-between lg:justify-start gap-3 border-b border-white/15">
+          <div class="flex flex-col gap-1.5">
+            <div class="bg-white px-5 py-2 rounded-xl shadow-sm inline-flex items-center w-fit">
+              <img src="img/logo.jpeg" alt="1Vision Media" class="h-20 w-auto" width="200px" />
+            </div>
+            <span class="text-[11px] text-orange-100 uppercase tracking-wider font-semibold pl-0.5">Attendance Record</span>
+          </div>
+          <!-- Mobile Logout Button -->
+          <button
+            onclick="logout()"
+            class="lg:hidden px-3 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            Logout
+          </button>
+        </div>
+
+        <!-- User Profile Pill -->
+        <div class="p-4 mx-4 mt-5 rounded-xl bg-white/15 border border-white/15">
+          <div class="flex items-center gap-3">
+            <div id="sidebar-avatar" class="w-10 h-10 rounded-full bg-white text-navy font-bold flex items-center justify-center text-sm shrink-0">
+              AD
+            </div>
+            <div class="min-w-0">
+              <p id="sidebar-user-name" class="text-sm font-semibold truncate">HR Administrator</p>
+              <span id="sidebar-user-role" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-black/20 text-orange-100 mt-0.5">
+                Admin Access
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="px-4 mt-6 space-y-1.5">
+          <a href="#dashboard-top" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/20 text-white font-medium text-sm">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-white"></i>
+            <span id="nav-dashboard-label">Attendance Overview</span>
+          </a>
+          <button
+            type="button"
+            onclick="openPdfPreview()"
+            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-orange-100 hover:bg-white/15 hover:text-white font-medium text-sm transition cursor-pointer"
+          >
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span>Preview PDF Report</span>
+          </button>
+          <button
+            type="button"
+            onclick="downloadProfessionalPDF()"
+            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-orange-100 hover:bg-white/15 hover:text-white font-medium text-sm transition cursor-pointer"
+          >
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Export PDF Document</span>
+          </button>
+          <button
+            type="button"
+            onclick="exportCSV()"
+            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-orange-100 hover:bg-white/15 hover:text-white font-medium text-sm transition cursor-pointer"
+          >
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Download CSV</span>
+          </button>
+          
+        </nav>
+      </div>
+
+      <!-- Desktop Logout Footer -->
+      <div class="hidden lg:block p-4 border-t border-white/15">
+        <button
+          onclick="logout()"
+          class="w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-red-600 text-white text-sm font-medium transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="dashboard-top" class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Action Header -->
+      <header class="no-print bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 id="page-title" class="text-xl font-bold text-navy">Admin Attendance Dashboard</h2>
+              <span id="header-role-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-navy/10 text-navy">
+                Admin Mode
+              </span>
+            </div>
+            <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Manage daily employee check-ins, absences, and formal compliance exports</p>
+          </div>
+        </div>
+
+        <!-- Export Buttons Toolbar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="exportCSV()"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
+          >
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-royal"></i>
+            CSV
+          </button>
+          <button
+            type="button"
+            onclick="openPdfPreview()"
+            class="px-3.5 py-2 rounded-xl border border-navy/20 bg-navy/5 hover:bg-navy/10 text-navy text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="eye" class="w-4 h-4 text-navy"></i>
+            Preview PDF
+          </button>
+          <button
+            id="btn-export-pdf"
+            type="button"
+            onclick="downloadProfessionalPDF()"
+            class="px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm cursor-pointer"
+          >
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span id="btn-export-pdf-label">Export Professional PDF</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dashboard Workspace -->
+      <div class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <!-- KPI Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div>
+              <p id="kpi-1-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Staff</p>
+              <p id="kpi-1-value" class="text-2xl font-extrabold text-navy mt-1">0</p>
+              <p id="kpi-1-sub" class="text-xs text-slate-500 mt-1">Active directory</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-navy/10 text-navy flex items-center justify-center shrink-0">
+              <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div>
+              <p id="kpi-2-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Present Records</p>
+              <p id="kpi-2-value" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+              <p id="kpi-2-sub" class="text-xs text-slate-500 mt-1">On-site & remote</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div>
+              <p id="kpi-3-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Absent Records</p>
+              <p id="kpi-3-value" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+              <p id="kpi-3-sub" class="text-xs text-slate-500 mt-1">Logged leave / sick</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="user-x" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div>
+              <p id="kpi-4-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Attendance Rate</p>
+              <p id="kpi-4-value" class="text-2xl font-extrabold text-accent mt-1">0%</p>
+              <p id="kpi-4-sub" class="text-xs text-slate-500 mt-1">Overall compliance</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-accent-light text-accent flex items-center justify-center shrink-0">
+              <i data-lucide="trending-up" class="w-6 h-6"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- Record Entry / Check-in Form Card -->
+        <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200/80 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-navy text-white flex items-center justify-center">
+                <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 id="form-card-title" class="text-sm font-bold text-navy">Log or Update Attendance Record</h3>
+                <p id="form-card-subtitle" class="text-xs text-slate-500">Record daily attendance status and notes</p>
+              </div>
+            </div>
+            <button
+              id="cancel-edit-btn"
+              type="button"
+              onclick="cancelEditMode()"
+              class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer"
+            >
+              Cancel Edit
+            </button>
+          </div>
+
+          <form id="attendance-form" class="p-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <input type="hidden" id="edit-record-id" value="" />
+
+            <!-- Employee Name -->
+            <div class="md:col-span-3">
+              <label for="input-name" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                Employee Name <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="input-name"
+                type="text"
+                list="employee-suggestions"
+                required
+                placeholder="e.g. Your Name"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-navy focus:ring-2 focus:ring-navy/15 outline-none text-sm transition disabled:bg-slate-100 disabled:text-slate-600"
+              />
+              <datalist id="employee-suggestions">
+                <option value="THY LYHENG"></option>
+                <option value="UN SOPANHA"></option>
+                <option value="TANG SONHENG"></option>
+                <option value="SOKNEOUN META"></option>
+
+              </datalist>
+            </div>
+
+            <!-- Date -->
+            <div class="md:col-span-2">
+              <label for="input-date" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                Date <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="input-date"
+                type="date"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-navy focus:ring-2 focus:ring-navy/15 outline-none text-sm transition"
+              />
+            </div>
+
+            <!-- Interactive Status Toggle Cards -->
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+                Status <span class="text-rose-500">*</span>
+              </label>
+              <input type="hidden" id="input-status" value="Present" />
+              <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+                <button
+                  type="button"
+                  id="status-btn-present"
+                  onclick="setAttendanceStatus('Present')"
+                  class="py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition bg-emerald-600 text-white shadow-xs cursor-pointer"
+                >
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                  Present
+                </button>
+                <button
+                  type="button"
+                  id="status-btn-absent"
+                  onclick="setAttendanceStatus('Absent')"
+                  class="py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition text-slate-600 hover:text-rose-600 cursor-pointer"
+                >
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  Absent
+                </button>
+              </div>
+            </div>
+
+            <!-- Reason / Notes -->
+            <div class="md:col-span-3">
+              <label for="input-reason" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                Reason / Notes <span id="reason-required-badge" class="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                id="input-reason"
+                type="text"
+                placeholder="e.g. On-time check-in, Remote work..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-navy focus:ring-2 focus:ring-navy/15 outline-none text-sm transition"
+              />
+            </div>
+
+            <!-- Submit Button -->
+            <div class="md:col-span-2">
+              <button
+                type="submit"
+                id="submit-record-btn"
+                class="w-full py-2.5 px-4 rounded-xl bg-navy hover:bg-navy-light text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span id="submit-btn-label">Save Record</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Attendance Log Table Card -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <!-- Search & Date-Range Filter Toolbar -->
+          <div class="no-print p-5 border-b border-slate-200/80 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div>
+              <h3 id="table-title" class="text-base font-bold text-navy">Attendance Log Registry</h3>
+              <p id="record-count-label" class="text-xs text-slate-500 mt-0.5">Showing 0 records</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Search Input -->
+              <div class="relative flex-1 sm:flex-initial min-w-[200px]">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5"></i>
+                <input
+                  id="filter-search"
+                  type="text"
+                  oninput="renderDashboard()"
+                  placeholder="Search name or reason..."
+                  class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 focus:border-navy focus:ring-2 focus:ring-navy/15 outline-none text-sm transition"
+                />
+              </div>
+
+              <!-- Status Filter -->
+              <select
+                id="filter-status"
+                onchange="renderDashboard()"
+                class="px-3 py-2 rounded-xl border border-slate-200 focus:border-navy outline-none text-sm bg-white text-slate-700"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="Present">Present Only</option>
+                <option value="Absent">Absent Only</option>
+              </select>
+
+              <!-- Date Range: From & To -->
+              <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase">From</span>
+                <input
+                  id="filter-date-from"
+                  type="date"
+                  onchange="renderDashboard()"
+                  class="bg-transparent outline-none text-xs sm:text-sm text-slate-700 py-1"
+                />
+                <span class="text-slate-300">|</span>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase">To</span>
+                <input
+                  id="filter-date-to"
+                  type="date"
+                  onchange="renderDashboard()"
+                  class="bg-transparent outline-none text-xs sm:text-sm text-slate-700 py-1"
+                />
+              </div>
+
+              <!-- Clear Filters -->
+              <button
+                type="button"
+                onclick="clearFilters()"
+                class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-navy hover:bg-slate-100 transition cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Responsive Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3.5 px-6">Employee Name</th>
+                  <th class="py-3.5 px-6">Date</th>
+                  <th class="py-3.5 px-6">Status</th>
+                  <th class="py-3.5 px-6">Reason / Remarks</th>
+                  <th class="no-print py-3.5 px-6 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-tbody" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="hidden py-14 px-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="folder-open" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">No attendance records found</h4>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+              Try clearing your active search filters or log a new attendance entry using the form above.
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'nexuscorp_attendance_records_v2';
+    const SESSION_KEY = 'nexuscorp_active_session_v2';
+
+    const EMPLOYEE_DIRECTORY = {
+      'Sarah Jenkins': { empId: 'EMP-1042', dept: 'Product Design', role: 'Senior Product Designer' },
+      'David Chen': { empId: 'EMP-1045', dept: 'Engineering', role: 'Lead Frontend Engineer' },
+      'Elena Rostova': { empId: 'EMP-1038', dept: 'Operations', role: 'Operations Manager' },
+      'Marcus Vance': { empId: 'EMP-1051', dept: 'Revenue & Sales', role: 'Account Executive' },
+      'Priya Patel': { empId: 'EMP-1056', dept: 'Client Success', role: 'Customer Success Lead' },
+    };
+
+    let currentSession = null;
+    let pendingDeleteId = null;
+
+    function getOffsetDate(daysOffset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      return d.toISOString().split('T')[0];
+    }
+
+    function getDefaultRecords() {
+      const today = getOffsetDate(0);
+      const yesterday = getOffsetDate(-1);
+      const twoDaysAgo = getOffsetDate(-2);
+      const threeDaysAgo = getOffsetDate(-3);
+
+      return [
+        { id: 'rec-101', name: 'Sarah Jenkins', date: today, status: 'Present', reason: 'On-time office arrival (08:52 AM)' },
+        { id: 'rec-102', name: 'David Chen', date: today, status: 'Present', reason: 'Working remotely — Q4 sprint release' },
+        { id: 'rec-103', name: 'Elena Rostova', date: today, status: 'Absent', reason: 'Approved medical leave (Dental surgery)' },
+        { id: 'rec-104', name: 'Marcus Vance', date: today, status: 'Present', reason: 'Enterprise client onsite presentation' },
+        { id: 'rec-105', name: 'Priya Patel', date: today, status: 'Present', reason: 'On-time check-in (08:58 AM)' },
+        { id: 'rec-106', name: 'Sarah Jenkins', date: yesterday, status: 'Present', reason: 'Full shift completed — design review' },
+        { id: 'rec-107', name: 'David Chen', date: yesterday, status: 'Absent', reason: 'Personal family day (Pre-approved PTO)' },
+        { id: 'rec-108', name: 'Elena Rostova', date: yesterday, status: 'Present', reason: 'On-time office arrival' },
+        { id: 'rec-109', name: 'Marcus Vance', date: twoDaysAgo, status: 'Absent', reason: 'Sick leave — seasonal flu recovery' },
+        { id: 'rec-110', name: 'Priya Patel', date: twoDaysAgo, status: 'Present', reason: 'Customer onboarding workshop' },
+        { id: 'rec-111', name: 'Sarah Jenkins', date: threeDaysAgo, status: 'Present', reason: 'On-time office arrival' },
+        { id: 'rec-112', name: 'David Chen', date: threeDaysAgo, status: 'Present', reason: 'On-time office arrival' }
+      ];
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const defaults = getDefaultRecords();
+          saveRecords(defaults);
+          return defaults;
+        }
+        return JSON.parse(raw);
+      } catch (err) {
+        return getDefaultRecords();
+      }
+    }
+
+    function saveRecords(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (err) {
+        showToast('Unable to save changes to browser storage.', 'error');
+      }
+    }
+
+    // ==================== TOAST NOTIFICATIONS ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all transform translate-y-2 opacity-0 ${
+        isError
+          ? 'bg-rose-600 text-white border-rose-700'
+          : 'bg-navy text-white border-navy-light'
+      }`;
+
+      toast.innerHTML = `
+        <i data-lucide="${isError ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0 ${isError ? 'text-white' : 'text-accent'}"></i>
+        <span class="flex-1">${escapeHtml(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ==================== SESSION & LOGOUT ====================
+    function logout() {
+      localStorage.removeItem(SESSION_KEY);
+      try {
+        window.location.href = 'login.html';
+      } catch (e) {
+        showToast('Signed out. Open login.html to sign back in.');
+      }
+    }
+
+    // ==================== ROLE-BASED UI CONFIGURATION ====================
+    function applyRoleUI() {
+      if (!currentSession) return;
+
+      const isAdmin = currentSession.role === 'admin';
+      const initials = currentSession.name
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+
+      document.getElementById('sidebar-avatar').textContent = initials;
+      document.getElementById('sidebar-user-name').textContent = currentSession.name;
+      document.getElementById('sidebar-user-role').textContent = isAdmin ? 'Admin Portal' : 'Employee Portal';
+
+      const headerBadge = document.getElementById('header-role-badge');
+      headerBadge.textContent = isAdmin ? 'Admin Access' : 'Employee Self-Service';
+      headerBadge.className = isAdmin
+        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-navy/10 text-navy'
+        : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-accent/15 text-accent';
+
+      const nameInput = document.getElementById('input-name');
+      const dateInput = document.getElementById('input-date');
+      dateInput.value = getOffsetDate(0);
+
+      if (isAdmin) {
+        document.getElementById('page-title').textContent = 'Admin Attendance Dashboard';
+        document.getElementById('page-subtitle').textContent = 'Manage daily employee check-ins, absences, and formal compliance exports';
+        document.getElementById('form-card-title').textContent = 'Log or Update Employee Attendance';
+        document.getElementById('form-card-subtitle').textContent = 'Record attendance for any team member across your company';
+        document.getElementById('table-title').textContent = 'Company-Wide Attendance Registry';
+
+        nameInput.disabled = false;
+        nameInput.value = '';
+      } else {
+        document.getElementById('page-title').textContent = 'Employee Attendance Portal';
+        document.getElementById('page-subtitle').textContent = `Logged in as ${currentSession.name} • Self-service check-in & personal log`;
+        document.getElementById('form-card-title').textContent = 'Daily Check-In / Mark Attendance';
+        document.getElementById('form-card-subtitle').textContent = 'Submit your daily attendance status or log an absence reason';
+        document.getElementById('table-title').textContent = 'My Personal Attendance History';
+
+        nameInput.value = currentSession.name;
+        nameInput.disabled = true;
+      }
+
+      setAttendanceStatus('Present');
+      renderDashboard();
+    }
+
+    function setAttendanceStatus(status) {
+      document.getElementById('input-status').value = status;
+      const btnPresent = document.getElementById('status-btn-present');
+      const btnAbsent = document.getElementById('status-btn-absent');
+      const reasonInput = document.getElementById('input-reason');
+      const badge = document.getElementById('reason-required-badge');
+
+      if (status === 'Present') {
+        btnPresent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition bg-emerald-600 text-white shadow-xs cursor-pointer';
+        btnAbsent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition text-slate-600 hover:text-rose-600 cursor-pointer';
+
+        reasonInput.required = false;
+        reasonInput.placeholder = 'Optional: e.g. On-time office check-in, Remote...';
+        reasonInput.classList.remove('border-rose-300', 'bg-rose-50/30');
+        badge.textContent = '(Optional)';
+        badge.className = 'text-slate-400 font-normal';
+      } else {
+        btnAbsent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition bg-rose-600 text-white shadow-xs cursor-pointer';
+        btnPresent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition text-slate-600 hover:text-emerald-600 cursor-pointer';
+
+        reasonInput.required = true;
+        reasonInput.placeholder = 'Required: e.g. Sick leave, Family emergency, PTO...';
+        reasonInput.classList.add('border-rose-300', 'bg-rose-50/30');
+        badge.textContent = '(Required for Absence)';
+        badge.className = 'text-rose-600 font-semibold';
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== CRUD OPERATIONS ====================
+    document.getElementById('attendance-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const editId = document.getElementById('edit-record-id').value;
+      const name = currentSession.role === 'employee'
+        ? currentSession.name
+        : document.getElementById('input-name').value.trim();
+      const date = document.getElementById('input-date').value;
+      const status = document.getElementById('input-status').value;
+      let reason = document.getElementById('input-reason').value.trim();
+
+      if (!name || !date) {
+        showToast('Employee name and date are required.', 'error');
+        return;
+      }
+
+      if (status === 'Absent' && !reason) {
+        showToast('Please provide a reason when marking status as Absent.', 'error');
+        document.getElementById('input-reason').focus();
+        return;
+      }
+
+      if (!reason && status === 'Present') {
+        reason = 'Regular attendance logged';
+      }
+
+      const records = loadRecords();
+
+      if (editId) {
+        const idx = records.findIndex((r) => r.id === editId);
+        if (idx !== -1) {
+          records[idx] = { ...records[idx], name, date, status, reason };
+          saveRecords(records);
+          showToast('Attendance record updated successfully.');
+        }
+        cancelEditMode();
+      } else {
+        const newRecord = {
+          id: 'rec-' + Date.now(),
+          name,
+          date,
+          status,
+          reason
+        };
+        records.unshift(newRecord);
+        saveRecords(records);
+        showToast(`Attendance logged for ${name} (${status}).`);
+
+        if (currentSession.role === 'admin') {
+          document.getElementById('input-name').value = '';
+        }
+        document.getElementById('input-reason').value = '';
+        setAttendanceStatus('Present');
+      }
+
+      renderDashboard();
+    });
+
+    function startEditRecord(id) {
+      const records = loadRecords();
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('edit-record-id').value = rec.id;
+      document.getElementById('input-name').value = rec.name;
+      document.getElementById('input-date').value = rec.date;
+      setAttendanceStatus(rec.status);
+      document.getElementById('input-reason').value = rec.reason;
+
+      document.getElementById('form-card-title').textContent = `Editing Record: ${rec.name}`;
+      document.getElementById('submit-btn-label').textContent = 'Update Record';
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+      document.getElementById('attendance-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelEditMode() {
+      document.getElementById('edit-record-id').value = '';
+      document.getElementById('input-date').value = getOffsetDate(0);
+      setAttendanceStatus('Present');
+      document.getElementById('input-reason').value = '';
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+      document.getElementById('submit-btn-label').textContent = 'Save Record';
+
+      if (currentSession) {
+        if (currentSession.role === 'admin') {
+          document.getElementById('input-name').value = '';
+          document.getElementById('form-card-title').textContent = 'Log or Update Employee Attendance';
+        } else {
+          document.getElementById('input-name').value = currentSession.name;
+          document.getElementById('form-card-title').textContent = 'Daily Check-In / Mark Attendance';
+        }
+      }
+    }
+
+    function promptDeleteRecord(id) {
+      const records = loadRecords();
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+
+      pendingDeleteId = id;
+      document.getElementById('confirm-message').textContent =
+        `Are you sure you want to delete ${rec.name}'s ${rec.status} record on ${formatDisplayDate(rec.date)}?`;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('confirm-cancel').addEventListener('click', () => {
+      pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    });
+
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+      if (pendingDeleteId) {
+        const records = loadRecords().filter((r) => r.id !== pendingDeleteId);
+        saveRecords(records);
+        if (document.getElementById('edit-record-id').value === pendingDeleteId) {
+          cancelEditMode();
+        }
+        renderDashboard();
+        showToast('Record deleted permanently.');
+      }
+      pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    });
+
+    function resetDemoData() {
+      const defaults = getDefaultRecords();
+      saveRecords(defaults);
+      clearFilters();
+      cancelEditMode();
+      renderDashboard();
+      showToast('Sample company attendance records restored.');
+    }
+
+    // ==================== FILTERING & RENDERING ====================
+    function getFilteredRecords() {
+      const allRecords = loadRecords();
+      const isAdmin = currentSession && currentSession.role === 'admin';
+
+      const scoped = isAdmin
+        ? allRecords
+        : allRecords.filter((r) => r.name.toLowerCase() === currentSession.name.toLowerCase());
+
+      const searchVal = document.getElementById('filter-search').value.trim().toLowerCase();
+      const statusVal = document.getElementById('filter-status').value;
+      const fromDate = document.getElementById('filter-date-from').value;
+      const toDate = document.getElementById('filter-date-to').value;
+
+      return scoped
+        .filter((rec) => {
+          const matchesSearch =
+            !searchVal ||
+            rec.name.toLowerCase().includes(searchVal) ||
+            (rec.reason && rec.reason.toLowerCase().includes(searchVal));
+          const matchesStatus = statusVal === 'ALL' || rec.status === statusVal;
+          const matchesFrom = !fromDate || rec.date >= fromDate;
+          const matchesTo = !toDate || rec.date <= toDate;
+          return matchesSearch && matchesStatus && matchesFrom && matchesTo;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function clearFilters() {
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-status').value = 'ALL';
+      document.getElementById('filter-date-from').value = '';
+      document.getElementById('filter-date-to').value = '';
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      if (!currentSession) return;
+
+      const allRecords = loadRecords();
+      const isAdmin = currentSession.role === 'admin';
+      const roleScopedRecords = isAdmin
+        ? allRecords
+        : allRecords.filter((r) => r.name.toLowerCase() === currentSession.name.toLowerCase());
+
+      const filtered = getFilteredRecords();
+
+      const presentCount = filtered.filter((r) => r.status === 'Present').length;
+      const absentCount = filtered.filter((r) => r.status === 'Absent').length;
+      const totalLogs = filtered.length;
+      const rate = totalLogs > 0 ? Math.round((presentCount / totalLogs) * 100) : 0;
+
+      if (isAdmin) {
+        const uniqueStaff = new Set(filtered.map((r) => r.name)).size;
+        document.getElementById('kpi-1-label').textContent = 'Active Staff';
+        document.getElementById('kpi-1-value').textContent = uniqueStaff;
+        document.getElementById('kpi-1-sub').textContent = `${totalLogs} filtered log entries`;
+      } else {
+        document.getElementById('kpi-1-label').textContent = 'My Total Logs';
+        document.getElementById('kpi-1-value').textContent = totalLogs;
+        document.getElementById('kpi-1-sub').textContent = 'Filtered workdays';
+      }
+
+      document.getElementById('kpi-2-value').textContent = presentCount;
+      document.getElementById('kpi-3-value').textContent = absentCount;
+      document.getElementById('kpi-4-value').textContent = `${rate}%`;
+
+      const tbody = document.getElementById('attendance-tbody');
+      const emptyState = document.getElementById('empty-state');
+
+      document.getElementById('record-count-label').textContent =
+        `Showing ${filtered.length} of ${roleScopedRecords.length} record${roleScopedRecords.length === 1 ? '' : 's'}`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = filtered
+          .map((rec) => {
+            const isPresent = rec.status === 'Present';
+            const badgeClass = isPresent
+              ? 'badge-present bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'badge-absent bg-rose-50 text-rose-700 border-rose-200';
+            const dotClass = isPresent ? 'bg-emerald-500' : 'bg-rose-500';
+
+            return `
+              <tr class="hover:bg-slate-50/90 transition">
+                <td class="py-3.5 px-6 font-semibold text-slate-900 whitespace-nowrap">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-navy/10 text-navy font-bold text-xs flex items-center justify-center shrink-0 no-print">
+                      ${escapeHtml(getInitials(rec.name))}
+                    </div>
+                    <span>${escapeHtml(rec.name)}</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-6 text-slate-600 whitespace-nowrap font-medium">
+                  ${escapeHtml(formatDisplayDate(rec.date))}
+                </td>
+                <td class="py-3.5 px-6 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeClass}">
+                    <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
+                    ${escapeHtml(rec.status)}
+                  </span>
+                </td>
+                <td class="py-3.5 px-6 text-slate-600 max-w-md">
+                  ${escapeHtml(rec.reason || '—')}
+                </td>
+                <td class="no-print py-3.5 px-6 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onclick="startEditRecord('${rec.id}')"
+                      title="Edit Record"
+                      class="p-2 rounded-lg text-slate-500 hover:text-navy hover:bg-slate-100 transition cursor-pointer"
+                    >
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button
+                      type="button"
+                      onclick="promptDeleteRecord('${rec.id}')"
+                      title="Delete Record"
+                      class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                    >
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // ==================== EXECUTIVE A4 PDF TEMPLATE & EXPORT ENGINE ====================
+    function buildExecutivePdfDocumentHTML() {
+      const records = getFilteredRecords();
+      const presentCount = records.filter((r) => r.status === 'Present').length;
+      const absentCount = records.filter((r) => r.status === 'Absent').length;
+      const totalCount = records.length;
+      const attendanceRate = totalCount > 0 ? ((presentCount / totalCount) * 100).toFixed(1) : '0.0';
+
+      const now = new Date();
+      const generatedDateStr = now.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      const generatedTimeStr = now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const randomRef = Math.floor(1000 + Math.random() * 9000);
+      const docRefId = `REF-ATT-${now.getFullYear()}-${randomRef}`;
+
+      const searchVal = document.getElementById('filter-search').value.trim();
+      const statusFilter = document.getElementById('filter-status').value;
+      const fromDate = document.getElementById('filter-date-from').value;
+      const toDate = document.getElementById('filter-date-to').value;
+
+      let periodText = 'All Recorded Dates';
+      if (fromDate && toDate) {
+        periodText = `${formatDisplayDate(fromDate)} — ${formatDisplayDate(toDate)}`;
+      } else if (fromDate) {
+        periodText = `From ${formatDisplayDate(fromDate)}`;
+      } else if (toDate) {
+        periodText = `Through ${formatDisplayDate(toDate)}`;
+      } else if (records.length > 0) {
+        const oldest = records[records.length - 1].date;
+        const newest = records[0].date;
+        periodText = oldest === newest
+          ? formatDisplayDate(newest)
+          : `${formatDisplayDate(oldest)} — ${formatDisplayDate(newest)}`;
+      }
+
+      const scopeDetails = [];
+      if (currentSession.role === 'employee') scopeDetails.push(`Employee: ${currentSession.name}`);
+      if (statusFilter !== 'ALL') scopeDetails.push(`Status: ${statusFilter}`);
+      if (searchVal) scopeDetails.push(`Query: "${searchVal}"`);
+      const scopeLabel = scopeDetails.length > 0 ? scopeDetails.join(' • ') : 'Company-Wide Master Registry';
+
+      const rowsHtml = records.length > 0
+        ? records
+            .map((rec, idx) => {
+              const meta = EMPLOYEE_DIRECTORY[rec.name] || { dept: 'Graphic Design' };
+              const isPresent = rec.status === 'Present';
+              const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+              const pillBg = isPresent ? '#ecfdf5' : '#fef2f2';
+              const pillColor = isPresent ? '#059669' : '#dc2626';
+              const pillBorder = isPresent ? '#a7f3d0' : '#fecaca';
+
+              return `
+                <tr style="background-color: ${rowBg}; border-bottom: 1px solid #e2e8f0;">
+                  <td style="padding: 10px 12px; font-size: 11px; color: #64748b; font-weight: 600;">${idx + 1}</td>
+                  <td style="padding: 10px 12px;">
+                    <div style="font-size: 12px; font-weight: 700; color: #0f172a;">${escapeHtml(rec.name)}</div>
+                    <div style="font-size: 10px; color: #64748b; margin-top: 1px;">${escapeHtml(meta.empId)} • ${escapeHtml(meta.dept)}</div>
+                  </td>
+                  <td style="padding: 10px 12px; font-size: 11.5px; color: #334155; font-weight: 500; white-space: nowrap;">
+                    ${escapeHtml(formatDisplayDate(rec.date))}
+                  </td>
+                  <td style="padding: 10px 12px; white-space: nowrap;">
+                    <span style="display: inline-block; padding: 3px 9px; border-radius: 9999px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; background-color: ${pillBg}; color: ${pillColor}; border: 1px solid ${pillBorder};">
+                      ${isPresent ? '● PRESENT' : '● ABSENT'}
+                    </span>
+                  </td>
+                  <td style="padding: 10px 12px; font-size: 11.5px; color: #334155; line-height: 1.4;">
+                    ${escapeHtml(rec.reason || '—')}
+                  </td>
+                </tr>
+              `;
+            })
+            .join('')
+        : `
+          <tr>
+            <td colspan="5" style="padding: 28px; text-align: center; color: #64748b; font-size: 12px;">
+              No attendance records match the current filter criteria.
+            </td>
+          </tr>
+        `;
+
+      return `
+        <div id="pdf-export-target" class="pdf-a4-sheet" style="padding: 36px 40px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <!-- Top Accent Bar -->
+            <div style="height: 6px; width: 100%; background: linear-gradient(90deg, #9b2416 0%, #e45d14 55%, #f59442 100%); border-radius: 3px; margin-bottom: 22px;"></div>
+
+            <!-- Executive Header Banner -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 18px; border-bottom: 1.5px solid #cbd5e1;">
+              <div>
+                <img src="img/logo.jpeg" alt="1Vision Media" class="h-20 w-auto" width="180px" />
+                <div style="font-size: 10px; font-weight: 700; color: #c24914; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px;">1Vision Attendance Record</div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 2px;"></div>
+              </div>
+
+              <div style="text-align: right;">
+                <div style="display: inline-block; background-color: #c24914; color: #ffffff; font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; text-transform: uppercase;">
+                  Official Compliance Record
+                </div>
+                <div style="font-size: 11px; font-weight: 700; color: #0f172a; margin-top: 6px;">${docRefId}</div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Issued: ${generatedDateStr} at ${generatedTimeStr}</div>
+              </div>
+            </div>
+
+            <!-- Document Title & Metadata Strip -->
+            <div style="margin-top: 18px; margin-bottom: 18px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #f58200; border-radius: 6px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+              <div>
+                <h1 style="font-size: 15px; font-weight: 800; color: #8c2214; letter-spacing: 0.01em; margin: 0;">
+                  OFFICIAL ATTENDANCE &amp; COMPLIANCE REPORT
+                </h1>
+                <p style="font-size: 11px; color: #475569; margin: 3px 0 0 0;">
+                  <strong>Scope:</strong> ${escapeHtml(scopeLabel)}
+                </p>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Reporting Period</div>
+                <div style="font-size: 11.5px; font-weight: 700; color: #0f172a; margin-top: 2px;">${escapeHtml(periodText)}</div>
+              </div>
+            </div>
+
+            <!-- Executive KPI Summary Strip (4 Cards) -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;">
+              <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 11px 14px; background: #ffffff;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Total Records</div>
+                <div style="font-size: 20px; font-weight: 800; color: #c24914; margin-top: 3px;">${totalCount}</div>
+                <div style="font-size: 9.5px; color: #64748b; margin-top: 1px;">Audited entries</div>
+              </div>
+
+              <div style="border: 1px solid #a7f3d0; border-radius: 8px; padding: 11px 14px; background: #f0fdf4;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.05em;">Present Count</div>
+                <div style="font-size: 20px; font-weight: 800; color: #059669; margin-top: 3px;">${presentCount}</div>
+                <div style="font-size: 9.5px; color: #065f46; margin-top: 1px;">Verified active days</div>
+              </div>
+
+              <div style="border: 1px solid #fecaca; border-radius: 8px; padding: 11px 14px; background: #fef2f2;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.05em;">Absent Count</div>
+                <div style="font-size: 20px; font-weight: 800; color: #dc2626; margin-top: 3px;">${absentCount}</div>
+                <div style="font-size: 9.5px; color: #991b1b; margin-top: 1px;">Logged leave / absence</div>
+              </div>
+
+              <div style="border: 1px solid #fed7aa; border-radius: 8px; padding: 11px 14px; background: #fff7ed;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #c2410c; text-transform: uppercase; letter-spacing: 0.05em;">Attendance Rate</div>
+                <div style="font-size: 20px; font-weight: 800; color: #f58200; margin-top: 3px;">${attendanceRate}%</div>
+                <div style="font-size: 9.5px; color: #9a3412; margin-top: 1px;">Compliance index</div>
+              </div>
+            </div>
+
+            <!-- Structured Attendance Data Table -->
+            <div style="border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden;">
+              <table class="pdf-table">
+                <thead>
+                  <tr style="background-color: #c24914; color: #ffffff;">
+                    <th style="padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; width: 36px;">#</th>
+                    <th style="padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Employee &amp; Department</th>
+                    <th style="padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Date</th>
+                    <th style="padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Status</th>
+                    <th style="padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Reason / Official Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Footer & Authorization Signature Block -->
+          <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #cbd5e1;">
+            <p style="font-size: 10px; color: #475569; margin: 0 0 22px 0; line-height: 1.45;">
+              <strong>HR Verification Statement:</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
+            </p>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-bottom: 18px;">
+              <div>
+                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
+                <div style="font-size: 11px; font-weight: 700; color: #8c2214;">Prepared By: ${escapeHtml(currentSession.name)}</div>
+                <div style="font-size: 10px; color: #64748b;">Role: ${currentSession.role === 'admin' ? 'HR / System Administrator' : 'Verified Employee'} &nbsp;|&nbsp; Date: _______________</div>
+              </div>
+              <div>
+                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
+                <div style="font-size: 11px; font-weight: 700; color: #8c2214;">Approved By: Operations Director</div>
+                <div style="font-size: 10px; color: #64748b;">Authorized Signature &amp; Stamp &nbsp;|&nbsp; Date: _______________</div>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #94a3b8; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
+              <span>CONFIDENTIAL — INTERNAL CORPORATE HR USE ONLY</span>
+              <span>${docRefId} • Generated via 1Vision Attendance Record</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openPdfPreview() {
+      const mount = document.getElementById('pdf-preview-mount');
+      mount.innerHTML = buildExecutivePdfDocumentHTML();
+      document.getElementById('pdf-preview-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePdfPreview() {
+      document.getElementById('pdf-preview-modal').classList.add('hidden');
+    }
+
+    async function downloadProfessionalPDF() {
+      const records = getFilteredRecords();
+      if (records.length === 0) {
+        showToast('No attendance records available to export.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-export-pdf');
+      const btnLabel = document.getElementById('btn-export-pdf-label');
+      const originalText = btnLabel.textContent;
+
+      btn.disabled = true;
+      btnLabel.textContent = 'Generating PDF...';
+
+      try {
+        const offscreenHost = document.getElementById('pdf-offscreen-host');
+        offscreenHost.innerHTML = buildExecutivePdfDocumentHTML();
+        const element = offscreenHost.querySelector('#pdf-export-target');
+
+        const todayStr = getOffsetDate(0);
+        const fileName = `1Vision-Attendance-Record-${todayStr}.pdf`;
+
+        const opt = {
+          margin: [6, 0, 6, 0],
+          filename: fileName,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            letterRendering: true,
+            backgroundColor: '#ffffff'
+          },
+          jsPDF: {
+            unit: 'mm',
+            format: 'a4',
+            orientation: 'portrait'
+          },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+
+        await html2pdf().set(opt).from(element).save();
+        offscreenHost.innerHTML = '';
+        showToast(`Downloaded ${fileName}`);
+      } catch (err) {
+        console.error('PDF generation failed:', err);
+        showToast('PDF export encountered an error. Opening print fallback.', 'error');
+        openPdfPreview();
+      } finally {
+        btn.disabled = false;
+        btnLabel.textContent = originalText;
+      }
+    }
+
+    function exportCSV() {
+      const records = getFilteredRecords();
+      if (records.length === 0) {
+        showToast('No records available to export.', 'error');
+        return;
+      }
+
+      const headers = ['Employee Name', 'Date', 'Status', 'Reason / Remarks'];
+      const rows = records.map((r) => [
+        `"${(r.name || '').replace(/"/g, '""')}"`,
+        `"${r.date}"`,
+        `"${r.status}"`,
+        `"${(r.reason || '').replace(/"/g, '""')}"`
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      const todayStr = getOffsetDate(0);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `1Vision_Attendance_Record_${todayStr}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`Exported ${records.length} record(s) to CSV.`);
+    }
+
+    // ==================== UTILITIES ====================
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return '—';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function getInitials(name) {
+      return (name || 'U')
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str ?? '';
+      return div.innerHTML;
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+
+      if (!dashboardSession) {
+        window.location.replace('login.html');
+        return;
+      }
+
+      currentSession = dashboardSession;
+      applyRoleUI();
+    });
+  </script>
+</body>
+</html>
