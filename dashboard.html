@@ -654,28 +654,16 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== CLOUD CONFIG (Optional: Paste your own Firebase config here for GitHub Pages) ====================
-    // If left empty on GitHub Pages, the app automatically falls back to browser localStorage until you paste your Firebase web config.
-    // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyDFt90PBeknN57sqLomAin4bD0kB999CuI",
-  authDomain: "vision-bf7db.firebaseapp.com",
-  projectId: "vision-bf7db",
-  storageBucket: "vision-bf7db.firebasestorage.app",
-  messagingSenderId: "353183653468",
-  appId: "1:353183653468:web:5d93317129275e6a2ed099",
-  measurementId: "G-0NE6VEV99F"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+    // If left empty, the app automatically falls back to browser localStorage.
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDFt90PBeknN57sqLomAin4bD0kB999CuI",
+      authDomain: "vision-bf7db.firebaseapp.com",
+      projectId: "vision-bf7db",
+      storageBucket: "vision-bf7db.firebasestorage.app",
+      messagingSenderId: "353183653468",
+      appId: "1:353183653468:web:5d93317129275e6a2ed099",
+      measurementId: "G-0NE6VEV99F"
+    };
 
     const SESSION_KEY = 'nexuscorp_active_session_v2';
     const LOCAL_FALLBACK_KEY = '1vision_attendance_cloud_cache_v1';
