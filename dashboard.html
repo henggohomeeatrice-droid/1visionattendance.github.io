@@ -38,7 +38,7 @@
         window.location.protocol === 'data:';
 
       if (!hasValidSession && !isIsolatedSandboxedFrame) {
-        window.location.replace('login.html');
+        window.location.replace('index.html');
       }
     })();
   </script>
@@ -264,9 +264,12 @@
         </div>
 
         <!-- Cloud Sync Status Pill -->
-        <div class="mx-4 mt-3 px-3.5 py-2 rounded-xl bg-black/15 border border-white/10 flex items-center gap-2">
-          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
-          <span id="cloud-status-text" class="text-[11px] font-medium text-orange-100 truncate">Connecting Cloud Sync...</span>
+        <div id="cloud-status-box" title="Cloud synchronization status" class="mx-4 mt-3 px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 flex items-start gap-2">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0 mt-1"></span>
+          <div class="min-w-0 flex-1">
+            <span id="cloud-status-text" class="block text-[11px] font-semibold text-white leading-tight">Connecting Cloud Sync...</span>
+            <span id="cloud-status-detail" class="block text-[10px] text-orange-100/90 mt-0.5 break-words leading-tight"></span>
+          </div>
         </div>
 
         <!-- Navigation Menu -->
@@ -654,15 +657,14 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== CLOUD CONFIG (Optional: Paste your own Firebase config here for GitHub Pages) ====================
-    // If left empty, the app automatically falls back to browser localStorage.
+    // If left empty on GitHub Pages, the app automatically falls back to browser localStorage until you paste your Firebase web config.
     const CUSTOM_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDFt90PBeknN57sqLomAin4bD0kB999CuI",
-      authDomain: "vision-bf7db.firebaseapp.com",
-      projectId: "vision-bf7db",
-      storageBucket: "vision-bf7db.firebasestorage.app",
-      messagingSenderId: "353183653468",
-      appId: "1:353183653468:web:5d93317129275e6a2ed099",
-      measurementId: "G-0NE6VEV99F"
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
     };
 
     const SESSION_KEY = 'nexuscorp_active_session_v2';
@@ -701,18 +703,21 @@
       ];
     }
 
-    function setCloudStatus(connected, label) {
+    function setCloudStatus(connected, label, detail = '') {
       isCloudConnected = connected;
       const dot = document.getElementById('cloud-status-dot');
       const text = document.getElementById('cloud-status-text');
+      const detailEl = document.getElementById('cloud-status-detail');
       if (!dot || !text) return;
 
       if (connected) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-        text.textContent = label || 'Live Cloud Database Synced';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1';
+        text.textContent = label || 'Live Cloud Sync Active';
+        if (detailEl) detailEl.textContent = detail || 'Connected to Firebase Firestore';
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-300 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300 shrink-0 mt-1';
         text.textContent = label || 'Local Device Storage Mode';
+        if (detailEl) detailEl.textContent = detail;
       }
     }
 
@@ -733,9 +738,8 @@
       }
 
       if (!resolvedConfig) {
-        // Fallback to localStorage if Firebase keys aren't configured yet
         loadLocalFallback();
-        setCloudStatus(false, 'Local Storage (Add Firebase Config for Multi-Device)');
+        setCloudStatus(false, 'No Firebase Keys Found', 'Paste your 6 keys into CUSTOM_FIREBASE_CONFIG');
         return;
       }
 
@@ -766,19 +770,29 @@
             });
             attendanceRecords = fetched;
             localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(attendanceRecords));
-            setCloudStatus(true, 'Live Cloud Sync Active');
+            setCloudStatus(true, 'Live Cloud Sync Active', `Project: ${resolvedConfig.projectId}`);
             renderDashboard();
           },
           (error) => {
             console.error('Firestore listener error:', error);
             loadLocalFallback();
-            setCloudStatus(false, 'Offline Fallback Storage');
+            const code = error?.code || 'permission-denied';
+            setCloudStatus(false, 'Firestore Blocked', `Error: ${code} — Check Firestore Rules`);
+            showToast(`Cloud Sync blocked (${code}). Check Firestore Rules.`, 'error');
           }
         );
       } catch (err) {
         console.error('Cloud init failed:', err);
         loadLocalFallback();
-        setCloudStatus(false, 'Local Device Storage Mode');
+        const code = err?.code || err?.message || 'init-error';
+        let hint = code;
+        if (String(code).includes('unauthorized-domain')) {
+          hint = `Add "${window.location.hostname}" to Firebase Auth > Settings > Authorized domains`;
+        } else if (String(code).includes('operation-not-allowed') || String(code).includes('admin-restricted-operation')) {
+          hint = 'Turn ON Anonymous sign-in in Firebase Auth > Sign-in method';
+        }
+        setCloudStatus(false, 'Cloud Connection Error', hint);
+        showToast(`Cloud Error: ${hint}`, 'error');
       }
     }
 
@@ -836,11 +850,28 @@
 
     // ==================== SESSION & LOGOUT ====================
     function logout() {
-      localStorage.removeItem(SESSION_KEY);
       try {
-        window.location.replace('login.html');
+        localStorage.removeItem(SESSION_KEY);
       } catch (e) {
-        showToast('Signed out. Open login.html to sign back in.');
+        // Ignore storage errors
+      }
+
+      const isIsolatedSandboxedFrame =
+        window.location.protocol === 'about:' ||
+        window.location.protocol === 'blob:' ||
+        window.location.protocol === 'data:';
+
+      if (isIsolatedSandboxedFrame) {
+        showToast('Signed out! Open index.html to sign back in.');
+        return;
+      }
+
+      // Build clean relative URL to index.html so it works on GitHub Pages subfolders & local servers
+      try {
+        const loginUrl = new URL('index.html', window.location.href).href;
+        window.location.assign(loginUrl);
+      } catch (e) {
+        window.location.href = './index.html';
       }
     }
 
@@ -1654,10 +1685,10 @@
           applyRoleUI();
           await initCloudDatabase();
         } else {
-          window.location.replace('login.html');
+          window.location.replace('index.html');
         }
       } catch (e) {
-        window.location.replace('login.html');
+        window.location.replace('index.html');
       }
     });
   </script>
