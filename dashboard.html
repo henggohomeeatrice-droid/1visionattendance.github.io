@@ -1381,7 +1381,28 @@
             <!-- Executive Header Banner -->
             <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 18px; border-bottom: 1.5px solid #cbd5e1;">
               <div>
-                <img src="img/logo.jpeg" alt="1Vision Media" class="h-20 w-auto" width="200px" />
+                <svg width="215" height="54" viewBox="0 0 360 92" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block; margin-left: -4px;">
+                  <g transform="skewX(-11)">
+                    <path d="M24 38 L44 10 H62 L46 82 H22 L31 41 L24 44 Z" fill="#f58200"/>
+                    <circle cx="51" cy="24" r="14.5" fill="#ffffff"/>
+                    <path d="M51 12.5 A11.5 11.5 0 1 1 40.5 28" stroke="#f58200" stroke-width="4.2" stroke-linecap="round"/>
+                    <circle cx="53.5" cy="23.5" r="5" fill="#f58200"/>
+                  </g>
+                  <g transform="skewX(-12)">
+                    <text x="82" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466" letter-spacing="-1">vis</text>
+                    <text x="163" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466">i</text>
+                  </g>
+                  <g transform="translate(187, 45)">
+                    <circle cx="0" cy="0" r="15" stroke="#636466" stroke-width="2.6"/>
+                    <circle cx="0" cy="0" r="11" stroke="#636466" stroke-width="1.6" stroke-dasharray="12 5 8 5"/>
+                    <circle cx="0" cy="0" r="6.8" fill="#636466"/>
+                    <circle cx="-2.2" cy="-2.2" r="2.1" fill="#ffffff"/>
+                  </g>
+                  <g transform="skewX(-12)">
+                    <text x="218" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466">n</text>
+                    <text x="200" y="79" font-family="Inter, Arial, sans-serif" font-weight="800" font-style="italic" font-size="13.5" fill="#636466" letter-spacing="4.2">MEDIA</text>
+                  </g>
+                </svg>
                 <div style="font-size: 10px; font-weight: 700; color: #c24914; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px;">1Vision Attendance Record</div>
                 <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Phnom Penh, Cambodia • hr-compliance@1vision.com</div>
               </div>
@@ -1460,24 +1481,14 @@
           <!-- Footer & Authorization Signature Block -->
           <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #cbd5e1;">
             <p style="font-size: 10px; color: #475569; margin: 0 0 22px 0; line-height: 1.45;">
-              <strong>HR Verification Statement:</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
+              <strong>Created by TANG SONHENG</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
             </p>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-bottom: 18px;">
-              <div>
-                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
-                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Prepared By: ${escapeHtml(currentSession.name)}</div>
-                <div style="font-size: 10px; color: #64748b;">Role: ${currentSession.role === 'admin' ? 'HR / System Administrator' : 'Verified Employee'} &nbsp;|&nbsp; Date: _______________</div>
-              </div>
-              <div>
-                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
-                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Approved By: Operations Director</div>
-                <div style="font-size: 10px; color: #64748b;">Authorized Signature &amp; Stamp &nbsp;|&nbsp; Date: _______________</div>
-              </div>
+              
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #94a3b8; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
-              <span>CONFIDENTIAL — INTERNAL CORPORATE HR USE ONLY</span>
               <span>${docRefId} • Generated via 1Vision Attendance Record</span>
             </div>
           </div>
