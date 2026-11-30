@@ -38,7 +38,7 @@
         window.location.protocol === 'data:';
 
       if (!hasValidSession && !isIsolatedSandboxedFrame) {
-        window.location.replace('login.html');
+        window.location.replace('index.html');
       }
     })();
   </script>
@@ -84,7 +84,7 @@
     /* Executive A4 PDF Document Styling (794px = 210mm at 96dpi) */
     .pdf-a4-sheet {
       width: 794px;
-      min-height: 1122px;
+      min-height: 1076px;
       background: #ffffff;
       color: #0f172a;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -213,28 +213,7 @@
         <div class="p-5 flex items-center justify-between lg:justify-start gap-3 border-b border-white/10">
           <div class="flex flex-col gap-1.5">
             <div class="bg-white px-3 py-1.5 rounded-xl shadow-sm inline-flex items-center w-fit">
-              <svg class="h-7 w-auto" viewBox="0 0 360 92" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1Vision Media Logo">
-                <g transform="skewX(-11)">
-                  <path d="M24 38 L44 10 H62 L46 82 H22 L31 41 L24 44 Z" fill="#f58200"/>
-                  <circle cx="51" cy="24" r="14.5" fill="#ffffff"/>
-                  <path d="M51 12.5 A11.5 11.5 0 1 1 40.5 28" stroke="#f58200" stroke-width="4.2" stroke-linecap="round"/>
-                  <circle cx="53.5" cy="23.5" r="5" fill="#f58200"/>
-                </g>
-                <g transform="skewX(-12)">
-                  <text x="82" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466" letter-spacing="-1">vis</text>
-                  <text x="163" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466">i</text>
-                </g>
-                <g transform="translate(187, 45)">
-                  <circle cx="0" cy="0" r="15" stroke="#636466" stroke-width="2.6"/>
-                  <circle cx="0" cy="0" r="11" stroke="#636466" stroke-width="1.6" stroke-dasharray="12 5 8 5"/>
-                  <circle cx="0" cy="0" r="6.8" fill="#636466"/>
-                  <circle cx="-2.2" cy="-2.2" r="2.1" fill="#ffffff"/>
-                </g>
-                <g transform="skewX(-12)">
-                  <text x="218" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466">n</text>
-                  <text x="200" y="79" font-family="Inter, Arial, sans-serif" font-weight="800" font-style="italic" font-size="13.5" fill="#636466" letter-spacing="4.2">MEDIA</text>
-                </g>
-              </svg>
+                 <img src="img/logo.jpeg" alt="1Vision Media" class="h-20 w-auto" width="200px" />
             </div>
             <span class="text-[11px] text-orange-100 uppercase tracking-wider font-semibold pl-0.5">Attendance Record</span>
           </div>
@@ -264,13 +243,30 @@
         </div>
 
         <!-- Cloud Sync Status Pill -->
-        <div class="mx-4 mt-3 px-3.5 py-2 rounded-xl bg-black/15 border border-white/10 flex items-center gap-2">
-          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
-          <span id="cloud-status-text" class="text-[11px] font-medium text-orange-100 truncate">Connecting Cloud Sync...</span>
+        <div id="cloud-status-box" title="Cloud synchronization status" class="mx-4 mt-3 px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 flex items-start gap-2">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0 mt-1"></span>
+          <div class="min-w-0 flex-1">
+            <span id="cloud-status-text" class="block text-[11px] font-semibold text-white leading-tight">Connecting Cloud Sync...</span>
+            <span id="cloud-status-detail" class="block text-[10px] text-orange-100/90 mt-0.5 break-words leading-tight"></span>
+          </div>
+        </div>
+
+        <div class="lg:hidden px-4 mt-4">
+          <button
+            id="mobile-menu-toggle"
+            type="button"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="primary-navigation"
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-white hover:bg-white/15 font-medium text-sm transition cursor-pointer"
+          >
+            <span>Menu</span>
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
         </div>
 
         <!-- Navigation Menu -->
-        <nav class="px-4 mt-5 space-y-1.5">
+        <nav id="primary-navigation" class="hidden lg:block px-4 mt-2 lg:mt-5 space-y-1.5">
           <a href="#dashboard-top" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/15 text-white font-medium text-sm">
             <i data-lucide="layout-dashboard" class="w-4 h-4 text-orange-200"></i>
             <span id="nav-dashboard-label">Attendance Overview</span>
@@ -298,15 +294,6 @@
           >
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
             <span>Download CSV</span>
-          </button>
-          <button
-            id="reset-demo-btn"
-            type="button"
-            onclick="resetDemoData()"
-            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-orange-100 hover:bg-white/10 hover:text-white font-medium text-sm transition cursor-pointer"
-          >
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>Seed Sample Data</span>
           </button>
         </nav>
       </div>
@@ -345,7 +332,7 @@
         </div>
 
         <!-- Export Buttons Toolbar -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="hidden lg:flex flex-wrap items-center gap-2">
           <button
             type="button"
             onclick="exportCSV()"
@@ -492,12 +479,12 @@
             </div>
 
             <!-- Interactive Status Toggle Cards -->
-            <div class="md:col-span-2">
+            <div class="md:col-span-3">
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">
                 Status <span class="text-rose-500">*</span>
               </label>
               <input type="hidden" id="input-status" value="Present" />
-              <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+              <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
                 <button
                   type="button"
                   id="status-btn-present"
@@ -516,11 +503,20 @@
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
                   Absent
                 </button>
+                <button
+                  type="button"
+                  id="status-btn-holiday"
+                  onclick="setAttendanceStatus('Public Holiday')"
+                  class="py-1.5 px-1 rounded-lg text-[10px] font-bold flex items-center justify-center gap-0.5 whitespace-nowrap transition text-slate-600 hover:text-orange-600 cursor-pointer"
+                >
+                  <i data-lucide="calendar-days" class="w-3 h-3"></i>
+                  Public Holiday
+                </button>
               </div>
             </div>
 
             <!-- Reason / Notes -->
-            <div class="md:col-span-3">
+            <div class="md:col-span-2">
               <label for="input-reason" class="block text-xs font-semibold text-slate-600 mb-1.5">
                 Reason / Notes <span id="reason-required-badge" class="text-slate-400 font-normal">(Optional)</span>
               </label>
@@ -612,6 +608,15 @@
                 />
               </div>
 
+              <select
+                id="filter-employee"
+                aria-label="Filter by employee name"
+                onchange="renderDashboard()"
+                class="px-3 py-2 rounded-xl border border-slate-200 focus:border-navy outline-none text-sm bg-white text-slate-700"
+              >
+                <option value="">All Employees</option>
+              </select>
+
               <!-- Status Filter -->
               <select
                 id="filter-status"
@@ -621,6 +626,7 @@
                 <option value="ALL">All Statuses</option>
                 <option value="Present">Present Only</option>
                 <option value="Absent">Absent Only</option>
+                <option value="Public Holiday">Public Holiday Only</option>
               </select>
 
               <!-- Date Range: From & To -->
@@ -751,22 +757,21 @@
     // If left empty on GitHub Pages, the app automatically falls back to browser localStorage until you paste your Firebase web config.
     const CUSTOM_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDFt90PBeknN57sqLomAin4bD0kB999CuI",
-          authDomain: "vision-bf7db.firebaseapp.com",
-  projectId: "vision-bf7db",
-  storageBucket: "vision-bf7db.firebasestorage.app",
-  messagingSenderId: "353183653468",
-  appId: "1:353183653468:web:5d93317129275e6a2ed099",
-  measurementId: "G-0NE6VEV99F"
+      authDomain: "vision-bf7db.firebaseapp.com",
+      projectId: "vision-bf7db",
+      storageBucket: "vision-bf7db.firebasestorage.app",
+      messagingSenderId: "353183653468",
+      appId: "1:353183653468:web:5d93317129275e6a2ed099"
     };
 
     const SESSION_KEY = 'nexuscorp_active_session_v2';
     const LOCAL_FALLBACK_KEY = '1vision_attendance_cloud_cache_v1';
 
     const EMPLOYEE_DIRECTORY = {
-      'THY LYHENG': { empId: '1V-001', dept: 'Creative Studio', role: 'Lead Graphic Designer' },
-      'UN SOPANHA': { empId: '1V-002', dept: 'Creative Studio', role: 'Senior Graphic Designer' },
-      'TANG SONHENG': { empId: '1V-003', dept: 'Creative Studio', role: 'Graphic Designer' },
-      'SOKNEOUN META': { empId: '1V-004', dept: 'Creative Studio', role: 'Graphic Designer' }
+      'THY LYHENG': { empId: 'ID-004', dept: 'Graphic Designer', role: 'Lead Graphic Designer' },
+      'UN SOPANHA': { empId: 'ID-012', dept: 'Graphic Designer', role: 'Senior Graphic Designer' },
+      'TANG SONHENG': { empId: 'ID-006', dept: 'Graphic Designer', role: 'Graphic Designer' },
+      'SOKNEOUN META': { empId: 'D-015', dept: 'Graphic Designer', role: 'Graphic Designer' }
     };
 
     let currentSession = null;
@@ -799,18 +804,21 @@
       ];
     }
 
-    function setCloudStatus(connected, label) {
+    function setCloudStatus(connected, label, detail = '') {
       isCloudConnected = connected;
       const dot = document.getElementById('cloud-status-dot');
       const text = document.getElementById('cloud-status-text');
+      const detailEl = document.getElementById('cloud-status-detail');
       if (!dot || !text) return;
 
       if (connected) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-        text.textContent = label || 'Live Cloud Database Synced';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1';
+        text.textContent = label || 'Live Cloud Sync Active';
+        if (detailEl) detailEl.textContent = detail || 'Connected to Firebase Firestore';
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-300 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300 shrink-0 mt-1';
         text.textContent = label || 'Local Device Storage Mode';
+        if (detailEl) detailEl.textContent = detail;
       }
     }
 
@@ -831,9 +839,8 @@
       }
 
       if (!resolvedConfig) {
-        // Fallback to localStorage if Firebase keys aren't configured yet
         loadLocalFallback();
-        setCloudStatus(false, 'Local Storage (Add Firebase Config for Multi-Device)');
+        setCloudStatus(false, 'No Firebase Keys Found', 'Paste your 6 keys into CUSTOM_FIREBASE_CONFIG');
         return;
       }
 
@@ -864,19 +871,29 @@
             });
             attendanceRecords = fetched;
             localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(attendanceRecords));
-            setCloudStatus(true, 'Live Cloud Sync Active');
+            setCloudStatus(true, 'Live Cloud Sync Active', `Project: ${resolvedConfig.projectId}`);
             renderDashboard();
           },
           (error) => {
             console.error('Firestore listener error:', error);
             loadLocalFallback();
-            setCloudStatus(false, 'Offline Fallback Storage');
+            const code = error?.code || 'permission-denied';
+            setCloudStatus(false, 'Firestore Blocked', `Error: ${code} — Check Firestore Rules`);
+            showToast(`Cloud Sync blocked (${code}). Check Firestore Rules.`, 'error');
           }
         );
       } catch (err) {
         console.error('Cloud init failed:', err);
         loadLocalFallback();
-        setCloudStatus(false, 'Local Device Storage Mode');
+        const code = err?.code || err?.message || 'init-error';
+        let hint = code;
+        if (String(code).includes('unauthorized-domain')) {
+          hint = `Add "${window.location.hostname}" to Firebase Auth > Settings > Authorized domains`;
+        } else if (String(code).includes('operation-not-allowed') || String(code).includes('admin-restricted-operation')) {
+          hint = 'Turn ON Anonymous sign-in in Firebase Auth > Sign-in method';
+        }
+        setCloudStatus(false, 'Cloud Connection Error', hint);
+        showToast(`Cloud Error: ${hint}`, 'error');
       }
     }
 
@@ -934,11 +951,28 @@
 
     // ==================== SESSION & LOGOUT ====================
     function logout() {
-      localStorage.removeItem(SESSION_KEY);
       try {
-        window.location.replace('login.html');
+        localStorage.removeItem(SESSION_KEY);
       } catch (e) {
-        showToast('Signed out. Open login.html to sign back in.');
+        // Ignore storage errors
+      }
+
+      const isIsolatedSandboxedFrame =
+        window.location.protocol === 'about:' ||
+        window.location.protocol === 'blob:' ||
+        window.location.protocol === 'data:';
+
+      if (isIsolatedSandboxedFrame) {
+        showToast('Signed out! Open index.html to sign back in.');
+        return;
+      }
+
+      // Build clean relative URL to index.html so it works on GitHub Pages subfolders & local servers
+      try {
+        const loginUrl = new URL('index.html', window.location.href).href;
+        window.location.assign(loginUrl);
+      } catch (e) {
+        window.location.href = './index.html';
       }
     }
 
@@ -997,7 +1031,7 @@
         nameInput.disabled = true;
       }
 
-      setAttendanceStatus('Present');
+      setAttendanceStatus('Absent');
       renderDashboard();
     }
 
@@ -1005,27 +1039,30 @@
       document.getElementById('input-status').value = status;
       const btnPresent = document.getElementById('status-btn-present');
       const btnAbsent = document.getElementById('status-btn-absent');
+      const btnHoliday = document.getElementById('status-btn-holiday');
       const reasonInput = document.getElementById('input-reason');
       const badge = document.getElementById('reason-required-badge');
 
-      if (status === 'Present') {
-        btnPresent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition bg-emerald-600 text-white shadow-xs cursor-pointer';
-        btnAbsent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition text-slate-600 hover:text-rose-600 cursor-pointer';
+      const buttonBaseClass = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition';
+      btnPresent.className = `${buttonBaseClass} ${status === 'Present' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-emerald-600'} cursor-pointer`;
+      btnAbsent.className = `${buttonBaseClass} ${status === 'Absent' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-600'} cursor-pointer`;
+      btnHoliday.className = `py-1.5 px-1 rounded-lg text-[10px] font-bold flex items-center justify-center gap-0.5 whitespace-nowrap transition ${status === 'Public Holiday' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-orange-600'} cursor-pointer`;
 
-        reasonInput.required = false;
-        reasonInput.placeholder = 'Optional: e.g. On-time office check-in, Remote...';
-        reasonInput.classList.remove('border-rose-300', 'bg-rose-50/30');
+      reasonInput.required = status === 'Absent';
+      reasonInput.classList.toggle('border-rose-300', status === 'Absent');
+      reasonInput.classList.toggle('bg-rose-50/30', status === 'Absent');
+      if (status === 'Absent') {
+        reasonInput.placeholder = 'Required: e.g. Sick leave, Family emergency, PTO...';
+        badge.textContent = '(Required for Absence)';
+        badge.className = 'text-rose-600 font-semibold';
+      } else if (status === 'Public Holiday') {
+        reasonInput.placeholder = 'Optional: e.g. Khmer New Year, Pchum Ben...';
         badge.textContent = '(Optional)';
         badge.className = 'text-slate-400 font-normal';
       } else {
-        btnAbsent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition bg-rose-600 text-white shadow-xs cursor-pointer';
-        btnPresent.className = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition text-slate-600 hover:text-emerald-600 cursor-pointer';
-
-        reasonInput.required = true;
-        reasonInput.placeholder = 'Required: e.g. Sick leave, Family emergency, PTO...';
-        reasonInput.classList.add('border-rose-300', 'bg-rose-50/30');
-        badge.textContent = '(Required for Absence)';
-        badge.className = 'text-rose-600 font-semibold';
+        reasonInput.placeholder = 'Optional: e.g. On-time office check-in, Remote...';
+        badge.textContent = '(Optional)';
+        badge.className = 'text-slate-400 font-normal';
       }
       lucide.createIcons();
     }
@@ -1196,6 +1233,9 @@
 
       if (!reason && status === 'Present') {
         reason = 'Regular attendance logged';
+      }
+      if (!reason && status === 'Public Holiday') {
+        reason = 'Public Holiday';
       }
 
       const submitBtn = document.getElementById('submit-record-btn');
@@ -1522,6 +1562,30 @@
       renderDashboard();
     }
 
+    function updateEmployeeFilterOptions(records) {
+      const select = document.getElementById('filter-employee');
+      const selectedEmployee = select.value;
+      const employees = new Map();
+
+      records.forEach((rec) => {
+        const name = (rec.name || '').trim();
+        const key = name.toLowerCase();
+        if (key && !employees.has(key)) employees.set(key, name);
+      });
+
+      const options = [...employees.entries()]
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([key, name]) => {
+          const option = document.createElement('option');
+          option.value = key;
+          option.textContent = name;
+          return option;
+        });
+
+      select.replaceChildren(new Option('All Employees', ''), ...options);
+      if (employees.has(selectedEmployee)) select.value = selectedEmployee;
+    }
+
     function getFilteredRecords() {
       const isAdmin = currentSession && currentSession.role === 'admin';
       const scoped = isAdmin
@@ -1529,6 +1593,7 @@
         : attendanceRecords.filter((r) => (r.name || '').toLowerCase() === currentSession.name.toLowerCase());
 
       const searchVal = document.getElementById('filter-search').value.trim().toLowerCase();
+      const employeeVal = document.getElementById('filter-employee').value;
       const statusVal = document.getElementById('filter-status').value;
       const fromDate = document.getElementById('filter-date-from').value;
       const toDate = document.getElementById('filter-date-to').value;
@@ -1540,17 +1605,19 @@
             !searchVal ||
             (rec.name || '').toLowerCase().includes(searchVal) ||
             (rec.reason && rec.reason.toLowerCase().includes(searchVal));
+          const matchesEmployee = !employeeVal || (rec.name || '').trim().toLowerCase() === employeeVal;
           const matchesStatus = statusVal === 'ALL' || rec.status === statusVal;
           const matchesFrom = !fromDate || rec.date >= fromDate;
           const matchesTo = !toDate || rec.date <= toDate;
           const matchesSelectedDate = selectedDates.size === 0 || selectedDates.has(rec.date);
-          return matchesSearch && matchesStatus && matchesFrom && matchesTo && matchesSelectedDate;
+          return matchesSearch && matchesEmployee && matchesStatus && matchesFrom && matchesTo && matchesSelectedDate;
         })
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     }
 
     function clearFilters() {
       document.getElementById('filter-search').value = '';
+      document.getElementById('filter-employee').value = '';
       document.getElementById('filter-status').value = 'ALL';
       document.getElementById('filter-date-from').value = '';
       document.getElementById('filter-date-to').value = '';
@@ -1568,14 +1635,16 @@
         ? attendanceRecords
         : attendanceRecords.filter((r) => (r.name || '').toLowerCase() === currentSession.name.toLowerCase());
 
+      updateEmployeeFilterOptions(roleScopedRecords);
       const filtered = getFilteredRecords();
       const recordIds = new Set(attendanceRecords.map((rec) => rec.id));
       selectedRecordIds = new Set([...selectedRecordIds].filter((id) => recordIds.has(id)));
 
       const presentCount = filtered.filter((r) => r.status === 'Present').length;
       const absentCount = filtered.filter((r) => r.status === 'Absent').length;
+      const attendanceDays = filtered.filter((r) => r.status !== 'Public Holiday').length;
       const totalLogs = filtered.length;
-      const rate = totalLogs > 0 ? Math.round((presentCount / totalLogs) * 100) : 0;
+      const rate = attendanceDays > 0 ? Math.round((presentCount / attendanceDays) * 100) : 0;
 
       if (isAdmin) {
         const uniqueStaff = new Set(filtered.map((r) => r.name)).size;
@@ -1591,6 +1660,7 @@
       document.getElementById('kpi-2-value').textContent = presentCount;
       document.getElementById('kpi-3-value').textContent = absentCount;
       document.getElementById('kpi-4-value').textContent = `${rate}%`;
+      document.getElementById('kpi-4-sub').textContent = 'Excludes public holidays';
 
       const tbody = document.getElementById('attendance-tbody');
       const emptyState = document.getElementById('empty-state');
@@ -1603,15 +1673,40 @@
         emptyState.classList.remove('hidden');
       } else {
         emptyState.classList.add('hidden');
-        tbody.innerHTML = filtered
+        const groupedRecords = [...filtered].sort((a, b) =>
+          (a.name || '').localeCompare(b.name || '') || (b.date || '').localeCompare(a.date || ''),
+        );
+        const groupCounts = new Map();
+        groupedRecords.forEach((rec) => {
+          const key = (rec.name || '').trim().toLowerCase();
+          groupCounts.set(key, (groupCounts.get(key) || 0) + 1);
+        });
+        let previousEmployee = null;
+        tbody.innerHTML = groupedRecords
           .map((rec) => {
             const isPresent = rec.status === 'Present';
+            const isAbsent = rec.status === 'Absent';
             const badgeClass = isPresent
               ? 'badge-present bg-emerald-50 text-emerald-700 border-emerald-200'
-              : 'badge-absent bg-rose-50 text-rose-700 border-rose-200';
-            const dotClass = isPresent ? 'bg-emerald-500' : 'bg-rose-500';
+              : isAbsent
+                ? 'badge-absent bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-orange-50 text-orange-700 border-orange-200';
+            const dotClass = isPresent ? 'bg-emerald-500' : isAbsent ? 'bg-rose-500' : 'bg-orange-500';
+            const employeeKey = (rec.name || '').trim().toLowerCase();
+            const groupHeading = employeeKey !== previousEmployee
+              ? `
+                <tr class="bg-slate-50 border-y border-slate-200">
+                  <th colspan="6" scope="rowgroup" class="py-2.5 px-6 text-xs font-bold uppercase tracking-wide text-slate-600">
+                    ${escapeHtml(rec.name || 'Unknown Employee')}
+                    <span class="ml-1 font-medium normal-case tracking-normal text-slate-400">${groupCounts.get(employeeKey)} ${groupCounts.get(employeeKey) === 1 ? 'record' : 'records'}</span>
+                  </th>
+                </tr>
+              `
+              : '';
+            previousEmployee = employeeKey;
 
             return `
+              ${groupHeading}
               <tr class="hover:bg-slate-50/90 transition">
                 <td class="no-print py-3.5 px-4 text-center">
                   <input
@@ -1686,7 +1781,9 @@
       const presentCount = records.filter((r) => r.status === 'Present').length;
       const absentCount = records.filter((r) => r.status === 'Absent').length;
       const totalCount = records.length;
-      const attendanceRate = totalCount > 0 ? ((presentCount / totalCount) * 100).toFixed(1) : '0.0';
+      const attendanceDays = records.filter((r) => r.status !== 'Public Holiday').length;
+      const publicHolidayCount = records.filter((r) => r.status === 'Public Holiday').length;
+      const attendanceRate = attendanceDays > 0 ? ((presentCount / attendanceDays) * 100).toFixed(1) : '0.0';
 
       const now = new Date();
       const generatedDateStr = now.toLocaleDateString('en-US', {
@@ -1734,6 +1831,10 @@
 
       const scopeDetails = [];
       if (currentSession.role === 'employee') scopeDetails.push(`Employee: ${currentSession.name}`);
+      const selectedEmployee = document.getElementById('filter-employee').selectedOptions[0]?.textContent;
+      if (currentSession.role !== 'employee' && document.getElementById('filter-employee').value && selectedEmployee) {
+        scopeDetails.push(`Employee: ${selectedEmployee}`);
+      }
       if (statusFilter !== 'ALL') scopeDetails.push(`Status: ${statusFilter}`);
       if (searchVal) scopeDetails.push(`Query: "${searchVal}"`);
       const scopeLabel = scopeDetails.length > 0 ? scopeDetails.join(' • ') : 'Company-Wide Master Registry';
@@ -1743,10 +1844,11 @@
             .map((rec, idx) => {
               const meta = EMPLOYEE_DIRECTORY[rec.name] || { empId: `1V-${105 + idx}`, dept: 'Creative Studio' };
               const isPresent = rec.status === 'Present';
+              const isAbsent = rec.status === 'Absent';
               const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
-              const pillBg = isPresent ? '#ecfdf5' : '#fef2f2';
-              const pillColor = isPresent ? '#059669' : '#dc2626';
-              const pillBorder = isPresent ? '#a7f3d0' : '#fecaca';
+              const pillBg = isPresent ? '#ecfdf5' : isAbsent ? '#fef2f2' : '#fff7ed';
+              const pillColor = isPresent ? '#059669' : isAbsent ? '#dc2626' : '#c2410c';
+              const pillBorder = isPresent ? '#a7f3d0' : isAbsent ? '#fecaca' : '#fed7aa';
 
               return `
                 <tr style="background-color: ${rowBg}; border-bottom: 1px solid #e2e8f0;">
@@ -1760,7 +1862,7 @@
                   </td>
                   <td style="padding: 10px 12px; white-space: nowrap;">
                     <span style="display: inline-block; padding: 3px 9px; border-radius: 9999px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; background-color: ${pillBg}; color: ${pillColor}; border: 1px solid ${pillBorder};">
-                      ${isPresent ? '● PRESENT' : '● ABSENT'}
+                      ${escapeHtml(rec.status).toUpperCase()}
                     </span>
                   </td>
                   <td style="padding: 10px 12px; font-size: 11.5px; color: #334155; line-height: 1.4;">
@@ -1779,7 +1881,7 @@
         `;
 
       return `
-        <div id="pdf-export-target" class="pdf-a4-sheet" style="padding: 36px 40px; display: flex; flex-direction: column; justify-content: space-between;">
+        <div id="pdf-export-target" class="pdf-a4-sheet" style="padding: 36px 40px;">
           <div>
             <!-- Top Accent Bar -->
             <div style="height: 6px; width: 100%; background: linear-gradient(90deg, #9b2416 0%, #e45d14 55%, #f59442 100%); border-radius: 3px; margin-bottom: 22px;"></div>
@@ -1787,7 +1889,7 @@
             <!-- Executive Header Banner -->
             <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 18px; border-bottom: 1.5px solid #cbd5e1;">
               <div>
-                <img src="img/logo.jpeg" alt="1Vision Media" class="h-17 w-auto sm:h-20" />
+                <img src="img/logo.jpeg" alt="1Vision Media" width="150" height="10" style="margin: auto; margin-top: -22px; margin-left: -4px;" />
                 <div style="font-size: 10px; font-weight: 700; color: #c24914; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px;">1Vision Attendance Record</div>
                 <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Phnom Penh, Cambodia • hr-compliance@1vision.com</div>
               </div>
@@ -1822,7 +1924,7 @@
               <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 11px 14px; background: #ffffff;">
                 <div style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Total Records</div>
                 <div style="font-size: 20px; font-weight: 800; color: #c24914; margin-top: 3px;">${totalCount}</div>
-                <div style="font-size: 9.5px; color: #64748b; margin-top: 1px;">Audited entries</div>
+                <div style="font-size: 9.5px; color: #64748b; margin-top: 1px;">${publicHolidayCount} public holidays</div>
               </div>
 
               <div style="border: 1px solid #a7f3d0; border-radius: 8px; padding: 11px 14px; background: #f0fdf4;">
@@ -1840,7 +1942,7 @@
               <div style="border: 1px solid #fed7aa; border-radius: 8px; padding: 11px 14px; background: #fff7ed;">
                 <div style="font-size: 9.5px; font-weight: 700; color: #c2410c; text-transform: uppercase; letter-spacing: 0.05em;">Attendance Rate</div>
                 <div style="font-size: 20px; font-weight: 800; color: #f58200; margin-top: 3px;">${attendanceRate}%</div>
-                <div style="font-size: 9.5px; color: #9a3412; margin-top: 1px;">Compliance index</div>
+                <div style="font-size: 9.5px; color: #9a3412; margin-top: 1px;">Workdays only</div>
               </div>
             </div>
 
@@ -1866,24 +1968,14 @@
           <!-- Footer & Authorization Signature Block -->
           <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #cbd5e1;">
             <p style="font-size: 10px; color: #475569; margin: 0 0 22px 0; line-height: 1.45;">
-              <strong>HR Verification Statement:</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
+              <strong>Created by TANG SONHENG</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
             </p>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-bottom: 18px;">
-              <div>
-                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
-                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Prepared By: ${escapeHtml(currentSession.name)}</div>
-                <div style="font-size: 10px; color: #64748b;">Role: ${currentSession.role === 'admin' ? 'HR / System Administrator' : 'Verified Employee'} &nbsp;|&nbsp; Date: _______________</div>
-              </div>
-              <div>
-                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
-                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Approved By: Operations Director</div>
-                <div style="font-size: 10px; color: #64748b;">Authorized Signature &amp; Stamp &nbsp;|&nbsp; Date: _______________</div>
-              </div>
+              
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #94a3b8; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
-              <span>CONFIDENTIAL — INTERNAL CORPORATE HR USE ONLY</span>
               <span>${docRefId} • Generated via 1Vision Attendance Record</span>
             </div>
           </div>
@@ -1895,7 +1987,27 @@
       const mount = document.getElementById('pdf-preview-mount');
       mount.innerHTML = buildExecutivePdfDocumentHTML();
       document.getElementById('pdf-preview-modal').classList.remove('hidden');
+      fitPdfPreview();
       lucide.createIcons();
+    }
+
+    function fitPdfPreview() {
+      const modal = document.getElementById('pdf-preview-modal');
+      if (modal.classList.contains('hidden')) return;
+
+      const mount = document.getElementById('pdf-preview-mount');
+      const sheet = mount.querySelector('.pdf-a4-sheet');
+      if (!sheet) return;
+
+      const viewport = mount.parentElement;
+      const viewportStyles = window.getComputedStyle(viewport);
+      const horizontalPadding =
+        Number.parseFloat(viewportStyles.paddingLeft) + Number.parseFloat(viewportStyles.paddingRight);
+      const availableWidth = viewport.clientWidth - horizontalPadding;
+      const pageWidth = Number.parseFloat(window.getComputedStyle(sheet).width);
+      if (availableWidth <= 0 || pageWidth <= 0) return;
+
+      mount.style.zoom = String(Math.min(1, availableWidth / pageWidth));
     }
 
     function closePdfPreview() {
@@ -1912,29 +2024,14 @@
       const btn = document.getElementById('btn-export-pdf');
       const btnLabel = document.getElementById('btn-export-pdf-label');
       const originalText = btnLabel.textContent;
-      const previewModal = document.getElementById('pdf-preview-modal');
-      const previewMount = document.getElementById('pdf-preview-mount');
-      const previewWasOpen = !previewModal.classList.contains('hidden');
-      let previewViewport = null;
-      let previousOverflow = '';
-      let previousScrollTop = 0;
-      let downloadSucceeded = false;
 
       btn.disabled = true;
       btnLabel.textContent = 'Generating PDF...';
 
       try {
-        if (!previewWasOpen) openPdfPreview();
-
-        const element = previewMount.querySelector('#pdf-export-target');
-        if (!element) throw new Error('PDF preview content is unavailable.');
-
-        previewViewport = previewMount.parentElement;
-        previousOverflow = previewViewport.style.overflow;
-        previousScrollTop = previewViewport.scrollTop;
-        previewViewport.scrollTop = 0;
-        previewViewport.style.overflow = 'visible';
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const offscreenHost = document.getElementById('pdf-offscreen-host');
+        offscreenHost.innerHTML = buildExecutivePdfDocumentHTML();
+        const element = offscreenHost.querySelector('#pdf-export-target');
 
         const todayStr = getOffsetDate(0);
         const fileName = `1Vision-Attendance-Record-${todayStr}.pdf`;
@@ -1950,8 +2047,14 @@
             backgroundColor: '#ffffff',
             scrollX: 0,
             scrollY: 0,
-            windowWidth: Math.max(window.innerWidth, element.scrollWidth),
-            windowHeight: Math.max(window.innerHeight, element.scrollHeight)
+            windowWidth: element.scrollWidth,
+            windowHeight: element.scrollHeight,
+            onclone: (clonedDocument) => {
+              const clonedHost = clonedDocument.getElementById('pdf-offscreen-host');
+              if (!clonedHost) return;
+              clonedHost.style.left = '0';
+              clonedHost.style.top = '0';
+            }
           },
           jsPDF: {
             unit: 'mm',
@@ -1962,18 +2065,13 @@
         };
 
         await html2pdf().set(opt).from(element).save();
-        downloadSucceeded = true;
+        offscreenHost.innerHTML = '';
         showToast(`Downloaded ${fileName}`);
       } catch (err) {
         console.error('PDF generation failed:', err);
         showToast('PDF export encountered an error. Opening print fallback.', 'error');
         openPdfPreview();
       } finally {
-        if (previewViewport) {
-          previewViewport.style.overflow = previousOverflow;
-          previewViewport.scrollTop = previousScrollTop;
-        }
-        if (!previewWasOpen && downloadSucceeded) closePdfPreview();
         btn.disabled = false;
         btnLabel.textContent = originalText;
       }
@@ -2033,6 +2131,20 @@
       return div.innerHTML;
     }
 
+    function toggleMobileMenu() {
+      const menu = document.getElementById('primary-navigation');
+      const button = document.getElementById('mobile-menu-toggle');
+      const isExpanded = button.getAttribute('aria-expanded') === 'true';
+
+      menu.classList.toggle('hidden', isExpanded);
+      button.setAttribute('aria-expanded', String(!isExpanded));
+    }
+
+    function closeMobileMenu() {
+      document.getElementById('primary-navigation').classList.add('hidden');
+      document.getElementById('mobile-menu-toggle').setAttribute('aria-expanded', 'false');
+    }
+
     // Expose functions globally for inline HTML event handlers
     window.logout = logout;
     window.setAttendanceStatus = setAttendanceStatus;
@@ -2058,6 +2170,8 @@
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
+      window.addEventListener('resize', fitPdfPreview);
+
       const attendanceDateModal = document.getElementById('attendance-date-modal');
       attendanceDateModal.addEventListener('click', (event) => {
         if (event.target === event.currentTarget) closeAttendanceDateModal();
@@ -2065,6 +2179,13 @@
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !attendanceDateModal.classList.contains('hidden')) {
           closeAttendanceDateModal();
+        }
+      });
+
+      document.getElementById('mobile-menu-toggle').addEventListener('click', toggleMobileMenu);
+      document.getElementById('primary-navigation').addEventListener('click', (event) => {
+        if (window.matchMedia('(max-width: 1023px)').matches && event.target.closest('a, button')) {
+          closeMobileMenu();
         }
       });
 
@@ -2090,10 +2211,10 @@
           applyRoleUI();
           await initCloudDatabase();
         } else {
-          window.location.replace('login.html');
+          window.location.replace('index.html');
         }
       } catch (e) {
-        window.location.replace('login.html');
+        window.location.replace('index.html');
       }
     });
   </script>
