@@ -275,7 +275,7 @@
       const buttonBaseClass = 'py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition';
       btnPresent.className = `${buttonBaseClass} ${status === 'Present' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-emerald-600'} cursor-pointer`;
       btnAbsent.className = `${buttonBaseClass} ${status === 'Absent' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-600'} cursor-pointer`;
-      btnHoliday.className = `py-1.5 px-1 rounded-lg text-[10px] font-bold flex items-center justify-center gap-0.5 whitespace-nowrap transition ${status === 'Public Holiday' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-600 hover:text-orange-600'} cursor-pointer`;
+      btnHoliday.className = `py-1.5 px-1 rounded-lg text-[10px] font-bold flex items-center justify-center gap-0.5 whitespace-nowrap transition ${status === 'Public Holiday' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-emerald-600'} cursor-pointer`;
 
       reasonInput.required = status === 'Absent';
       reasonInput.classList.toggle('border-rose-300', status === 'Absent');
@@ -914,13 +914,11 @@
         tbody.innerHTML = groupedRecords
           .map((rec) => {
             const isPresent = rec.status === 'Present';
-            const isAbsent = rec.status === 'Absent';
-            const badgeClass = isPresent
+            const isPublicHoliday = rec.status === 'Public Holiday';
+            const badgeClass = isPresent || isPublicHoliday
               ? 'badge-present bg-emerald-50 text-emerald-700 border-emerald-200'
-              : isAbsent
-                ? 'badge-absent bg-rose-50 text-rose-700 border-rose-200'
-                : 'bg-orange-50 text-orange-700 border-orange-200';
-            const dotClass = isPresent ? 'bg-emerald-500' : isAbsent ? 'bg-rose-500' : 'bg-orange-500';
+              : 'badge-absent bg-rose-50 text-rose-700 border-rose-200';
+            const dotClass = isPresent || isPublicHoliday ? 'bg-emerald-500' : 'bg-rose-500';
             const employeeKey = (rec.name || '').trim().toLowerCase();
             const groupHeading = employeeKey !== previousEmployee
               ? `
@@ -1073,11 +1071,11 @@
             .map((rec, idx) => {
               const meta = EMPLOYEE_DIRECTORY[rec.name] || { empId: `1V-${105 + idx}`, dept: 'Creative Studio' };
               const isPresent = rec.status === 'Present';
-              const isAbsent = rec.status === 'Absent';
+              const isPublicHoliday = rec.status === 'Public Holiday';
               const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
-              const pillBg = isPresent ? '#ecfdf5' : isAbsent ? '#fef2f2' : '#fff7ed';
-              const pillColor = isPresent ? '#059669' : isAbsent ? '#dc2626' : '#c2410c';
-              const pillBorder = isPresent ? '#a7f3d0' : isAbsent ? '#fecaca' : '#fed7aa';
+              const pillBg = isPresent || isPublicHoliday ? '#ecfdf5' : '#fef2f2';
+              const pillColor = isPresent || isPublicHoliday ? '#059669' : '#dc2626';
+              const pillBorder = isPresent || isPublicHoliday ? '#a7f3d0' : '#fecaca';
 
               return `
                 <tr style="background-color: ${rowBg}; border-bottom: 1px solid #e2e8f0;">
