@@ -856,6 +856,13 @@
       renderDashboard();
     }
 
+    function sortRecordsByEmployee(records) {
+      return [...records].sort((a, b) =>
+        (a.name || '').trim().toLowerCase().localeCompare((b.name || '').trim().toLowerCase()) ||
+        (b.date || '').localeCompare(a.date || ''),
+      );
+    }
+
     function renderDashboard() {
       if (!currentSession) return;
 
@@ -902,9 +909,7 @@
         emptyState.classList.remove('hidden');
       } else {
         emptyState.classList.add('hidden');
-        const groupedRecords = [...filtered].sort((a, b) =>
-          (a.name || '').localeCompare(b.name || '') || (b.date || '').localeCompare(a.date || ''),
-        );
+        const groupedRecords = sortRecordsByEmployee(filtered);
         const groupCounts = new Map();
         groupedRecords.forEach((rec) => {
           const key = (rec.name || '').trim().toLowerCase();
@@ -1066,18 +1071,38 @@
       if (searchVal) scopeDetails.push(`Query: "${searchVal}"`);
       const scopeLabel = scopeDetails.length > 0 ? scopeDetails.join(' • ') : 'Company-Wide Master Registry';
 
-      const rowsHtml = records.length > 0
-        ? records
+      const groupedRecords = sortRecordsByEmployee(records);
+      const groupCounts = new Map();
+      groupedRecords.forEach((rec) => {
+        const key = (rec.name || '').trim().toLowerCase();
+        groupCounts.set(key, (groupCounts.get(key) || 0) + 1);
+      });
+      let previousEmployee = null;
+      const rowsHtml = groupedRecords.length > 0
+        ? groupedRecords
             .map((rec, idx) => {
               const meta = EMPLOYEE_DIRECTORY[rec.name] || { empId: `1V-${105 + idx}`, dept: 'Creative Studio' };
               const isPresent = rec.status === 'Present';
               const isPublicHoliday = rec.status === 'Public Holiday';
+              const employeeKey = (rec.name || '').trim().toLowerCase();
+              const groupHeading = employeeKey !== previousEmployee
+                ? `
+                  <tr style="background-color: #f1f5f9; border-bottom: 1px solid #cbd5e1; page-break-inside: avoid;">
+                    <th colspan="5" scope="rowgroup" style="padding: 9px 12px; text-align: left; font-size: 11px; color: #334155; text-transform: uppercase; letter-spacing: 0.04em;">
+                      ${escapeHtml(rec.name || 'Unknown Employee')}
+                      <span style="margin-left: 6px; font-size: 10px; font-weight: 500; color: #64748b; text-transform: none; letter-spacing: normal;">${groupCounts.get(employeeKey)} ${groupCounts.get(employeeKey) === 1 ? 'record' : 'records'}</span>
+                    </th>
+                  </tr>
+                `
+                : '';
+              previousEmployee = employeeKey;
               const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
               const pillBg = isPresent || isPublicHoliday ? '#ecfdf5' : '#fef2f2';
               const pillColor = isPresent || isPublicHoliday ? '#059669' : '#dc2626';
               const pillBorder = isPresent || isPublicHoliday ? '#a7f3d0' : '#fecaca';
 
               return `
+                ${groupHeading}
                 <tr style="background-color: ${rowBg}; border-bottom: 1px solid #e2e8f0;">
                   <td style="padding: 10px 12px; font-size: 11px; color: #64748b; font-weight: 600;">${idx + 1}</td>
                   <td style="padding: 10px 12px;">
@@ -1118,7 +1143,7 @@
               <div>
                 <img src="img/logo.jpeg" alt="1Vision Media" class="h-17 w-auto sm:h-20" />
                 <div style="font-size: 10px; font-weight: 700; color: #c24914; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px;">1Vision Attendance Record</div>
-                <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Phnom Penh, Cambodia • hr-compliance@1vision.com</div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Phnom Penh, Cambodia </div>
               </div>
 
               <div style="text-align: right;">
@@ -1195,26 +1220,17 @@
           <!-- Footer & Authorization Signature Block -->
           <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #cbd5e1;">
             <p style="font-size: 10px; color: #475569; margin: 0 0 22px 0; line-height: 1.45;">
-              <strong>HR Verification Statement:</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
+              <strong>Created by TANG SONHENG</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
             </p>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-bottom: 18px;">
-              <div>
-                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
-                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Prepared By: ${escapeHtml(currentSession.name)}</div>
-                <div style="font-size: 10px; color: #64748b;">Role: ${currentSession.role === 'admin' ? 'HR / System Administrator' : 'Verified Employee'} &nbsp;|&nbsp; Date: _______________</div>
-              </div>
-              <div>
-                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
-                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Approved By: Operations Director</div>
-                <div style="font-size: 10px; color: #64748b;">Authorized Signature &amp; Stamp &nbsp;|&nbsp; Date: _______________</div>
-              </div>
+              
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #94a3b8; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
-              <span>CONFIDENTIAL — INTERNAL CORPORATE HR USE ONLY</span>
               <span>${docRefId} • Generated via 1Vision Attendance Record</span>
             </div>
+          </div>
           </div>
         </div>
       `;
@@ -1316,7 +1332,7 @@
       }
 
       const headers = ['Employee Name', 'Date', 'Status', 'Reason / Remarks'];
-      const rows = records.map((r) => [
+      const rows = sortRecordsByEmployee(records).map((r) => [
         `"${(r.name || '').replace(/"/g, '""')}"`,
         `"${r.date}"`,
         `"${r.status}"`,
