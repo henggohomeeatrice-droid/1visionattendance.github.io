@@ -38,7 +38,7 @@
         window.location.protocol === 'data:';
 
       if (!hasValidSession && !isIsolatedSandboxedFrame) {
-        window.location.replace('index.html');
+        window.location.replace('login.html');
       }
     })();
   </script>
@@ -134,7 +134,7 @@
         <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
           <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
-        <h3 class="text-lg font-bold text-slate-900">Delete Attendance Record?</h3>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Delete Attendance Record?</h3>
       </div>
       <p id="confirm-message" class="text-sm text-slate-600 mb-6">
         Are you sure you want to remove this attendance record? This action cannot be undone.
@@ -213,7 +213,28 @@
         <div class="p-5 flex items-center justify-between lg:justify-start gap-3 border-b border-white/10">
           <div class="flex flex-col gap-1.5">
             <div class="bg-white px-3 py-1.5 rounded-xl shadow-sm inline-flex items-center w-fit">
-                 <img src="img/logo.jpeg" alt="1Vision Media" class="h-20 w-auto" width="200px" />
+              <svg class="h-7 w-auto" viewBox="0 0 360 92" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1Vision Media Logo">
+                <g transform="skewX(-11)">
+                  <path d="M24 38 L44 10 H62 L46 82 H22 L31 41 L24 44 Z" fill="#f58200"/>
+                  <circle cx="51" cy="24" r="14.5" fill="#ffffff"/>
+                  <path d="M51 12.5 A11.5 11.5 0 1 1 40.5 28" stroke="#f58200" stroke-width="4.2" stroke-linecap="round"/>
+                  <circle cx="53.5" cy="23.5" r="5" fill="#f58200"/>
+                </g>
+                <g transform="skewX(-12)">
+                  <text x="82" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466" letter-spacing="-1">vis</text>
+                  <text x="163" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466">i</text>
+                </g>
+                <g transform="translate(187, 45)">
+                  <circle cx="0" cy="0" r="15" stroke="#636466" stroke-width="2.6"/>
+                  <circle cx="0" cy="0" r="11" stroke="#636466" stroke-width="1.6" stroke-dasharray="12 5 8 5"/>
+                  <circle cx="0" cy="0" r="6.8" fill="#636466"/>
+                  <circle cx="-2.2" cy="-2.2" r="2.1" fill="#ffffff"/>
+                </g>
+                <g transform="skewX(-12)">
+                  <text x="218" y="61" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="45" fill="#636466">n</text>
+                  <text x="200" y="79" font-family="Inter, Arial, sans-serif" font-weight="800" font-style="italic" font-size="13.5" fill="#636466" letter-spacing="4.2">MEDIA</text>
+                </g>
+              </svg>
             </div>
             <span class="text-[11px] text-orange-100 uppercase tracking-wider font-semibold pl-0.5">Attendance Record</span>
           </div>
@@ -243,12 +264,9 @@
         </div>
 
         <!-- Cloud Sync Status Pill -->
-        <div id="cloud-status-box" title="Cloud synchronization status" class="mx-4 mt-3 px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 flex items-start gap-2">
-          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0 mt-1"></span>
-          <div class="min-w-0 flex-1">
-            <span id="cloud-status-text" class="block text-[11px] font-semibold text-white leading-tight">Connecting Cloud Sync...</span>
-            <span id="cloud-status-detail" class="block text-[10px] text-orange-100/90 mt-0.5 break-words leading-tight"></span>
-          </div>
+        <div class="mx-4 mt-3 px-3.5 py-2 rounded-xl bg-black/15 border border-white/10 flex items-center gap-2">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+          <span id="cloud-status-text" class="text-[11px] font-medium text-orange-100 truncate">Connecting Cloud Sync...</span>
         </div>
 
         <!-- Navigation Menu -->
@@ -455,17 +473,22 @@
               </datalist>
             </div>
 
-            <!-- Date -->
+            <!-- Dates -->
             <div class="md:col-span-2">
-              <label for="input-date" class="block text-xs font-semibold text-slate-600 mb-1.5">
-                Date <span class="text-rose-500">*</span>
+              <label for="attendance-date-toggle" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                Dates <span class="text-rose-500">*</span>
               </label>
-              <input
-                id="input-date"
-                type="date"
-                required
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-navy focus:ring-2 focus:ring-navy/15 outline-none text-sm transition"
-              />
+              <button
+                id="attendance-date-toggle"
+                type="button"
+                onclick="toggleAttendanceDateModal()"
+                aria-expanded="false"
+                aria-controls="attendance-date-modal"
+                class="w-full inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+                <span id="attendance-date-toggle-label">Select dates</span>
+              </button>
             </div>
 
             <!-- Interactive Status Toggle Cards -->
@@ -520,8 +543,52 @@
                 <span id="submit-btn-label">Save Record</span>
               </button>
             </div>
+            <div id="selected-attendance-dates" class="hidden md:col-span-12 flex flex-wrap gap-1.5" aria-live="polite"></div>
           </form>
         </section>
+
+        <div
+          id="attendance-date-modal"
+          class="no-print hidden fixed inset-0 z-[65] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="attendance-date-modal-title"
+        >
+          <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 border border-slate-200">
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h2 id="attendance-date-modal-title" class="text-base font-bold text-navy">Select attendance dates</h2>
+                <p id="attendance-date-modal-help" class="text-xs text-slate-500 mt-1">Choose multiple days. Each date saves as a separate record.</p>
+              </div>
+              <button
+                id="attendance-date-modal-close"
+                type="button"
+                onclick="closeAttendanceDateModal()"
+                aria-label="Close date selector"
+                class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 text-lg cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+            <div class="flex items-center justify-between mb-3">
+              <button type="button" onclick="changeAttendanceDateCalendarMonth(-1)" aria-label="Previous month" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer">
+                <i data-lucide="chevron-left" class="w-4 h-4 mx-auto"></i>
+              </button>
+              <strong id="attendance-date-calendar-month" class="text-sm text-slate-800"></strong>
+              <button type="button" onclick="changeAttendanceDateCalendarMonth(1)" aria-label="Next month" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer">
+                <i data-lucide="chevron-right" class="w-4 h-4 mx-auto"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-7 gap-1 mb-1 text-center text-[11px] font-semibold text-slate-400" aria-hidden="true">
+              <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+            <div id="attendance-date-calendar-days" class="grid grid-cols-7 gap-1" role="group" aria-label="Choose one or more attendance dates"></div>
+            <div class="flex items-center justify-between mt-4 pt-3 border-t border-slate-100">
+              <button type="button" onclick="clearSelectedAttendanceDates()" class="text-xs font-medium text-slate-500 hover:text-rose-600 cursor-pointer">Clear dates</button>
+              <button type="button" onclick="closeAttendanceDateModal()" class="px-4 py-2 rounded-lg bg-navy text-white text-xs font-semibold cursor-pointer">Done</button>
+            </div>
+          </div>
+        </div>
 
         <!-- Attendance Log Table Card -->
         <section class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
@@ -575,6 +642,26 @@
                 />
               </div>
 
+              <!-- Multiple Exact-Date Filters -->
+              <div id="date-filter-picker" class="flex flex-col gap-2 w-full sm:w-auto">
+                <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
+                  <input
+                    id="filter-date-multiple"
+                    type="date"
+                    aria-label="Choose a date to add"
+                    class="bg-transparent outline-none text-xs sm:text-sm text-slate-700 py-1"
+                  />
+                  <button
+                    type="button"
+                    onclick="addSelectedDateFilter()"
+                    class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:text-navy cursor-pointer"
+                  >
+                    Add date
+                  </button>
+                </div>
+                <div id="filter-selected-dates" class="flex flex-wrap gap-1.5 w-full sm:w-auto" aria-live="polite"></div>
+              </div>
+
               <!-- Clear Filters -->
               <button
                 type="button"
@@ -586,11 +673,37 @@
             </div>
           </div>
 
+          <div class="no-print px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p id="selected-record-count" class="text-xs font-medium text-slate-500" aria-live="polite">0 selected</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="delete-selected-records-btn"
+                type="button"
+                onclick="promptDeleteSelectedRecords()"
+                disabled
+                class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Delete Selected
+              </button>
+              <button
+                id="delete-all-records-btn"
+                type="button"
+                onclick="promptDeleteAllRecords()"
+                class="hidden px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Delete All Records
+              </button>
+            </div>
+          </div>
+
           <!-- Responsive Table -->
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <th class="no-print py-3.5 px-4 text-center">
+                    <input id="select-all-records" type="checkbox" aria-label="Select all visible records" onchange="toggleAllVisibleRecords(this.checked)" class="w-4 h-4 accent-rose-600 cursor-pointer" />
+                  </th>
                   <th class="py-3.5 px-6">Employee Name</th>
                   <th class="py-3.5 px-6">Date</th>
                   <th class="py-3.5 px-6">Status</th>
@@ -628,37 +741,41 @@
       getFirestore,
       collection,
       doc,
-      addDoc,
       setDoc,
       updateDoc,
-      deleteDoc,
-      onSnapshot
+      onSnapshot,
+      writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==================== CLOUD CONFIG (Optional: Paste your own Firebase config here for GitHub Pages) ====================
     // If left empty on GitHub Pages, the app automatically falls back to browser localStorage until you paste your Firebase web config.
     const CUSTOM_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDFt90PBeknN57sqLomAin4bD0kB999CuI",
-      authDomain: "vision-bf7db.firebaseapp.com",
-      projectId: "vision-bf7db",
-      storageBucket: "vision-bf7db.firebasestorage.app",
-      messagingSenderId: "353183653468",
-      appId: "1:353183653468:web:5d93317129275e6a2ed099"
+          authDomain: "vision-bf7db.firebaseapp.com",
+  projectId: "vision-bf7db",
+  storageBucket: "vision-bf7db.firebasestorage.app",
+  messagingSenderId: "353183653468",
+  appId: "1:353183653468:web:5d93317129275e6a2ed099",
+  measurementId: "G-0NE6VEV99F"
     };
 
     const SESSION_KEY = 'nexuscorp_active_session_v2';
     const LOCAL_FALLBACK_KEY = '1vision_attendance_cloud_cache_v1';
 
     const EMPLOYEE_DIRECTORY = {
-      'THY LYHENG': { empId: 'ID-004', dept: 'Graphic Designer', role: 'Lead Graphic Designer' },
-      'UN SOPANHA': { empId: 'ID-012', dept: 'Graphic Designer', role: 'Senior Graphic Designer' },
-      'TANG SONHENG': { empId: 'ID-006', dept: 'Graphic Designer', role: 'Graphic Designer' },
-      'SOKNEOUN META': { empId: 'D-015', dept: 'Graphic Designer', role: 'Graphic Designer' }
+      'THY LYHENG': { empId: '1V-001', dept: 'Creative Studio', role: 'Lead Graphic Designer' },
+      'UN SOPANHA': { empId: '1V-002', dept: 'Creative Studio', role: 'Senior Graphic Designer' },
+      'TANG SONHENG': { empId: '1V-003', dept: 'Creative Studio', role: 'Graphic Designer' },
+      'SOKNEOUN META': { empId: '1V-004', dept: 'Creative Studio', role: 'Graphic Designer' }
     };
 
     let currentSession = null;
-    let pendingDeleteId = null;
+    let pendingDeleteIds = [];
     let attendanceRecords = [];
+    let selectedRecordIds = new Set();
+    let selectedEntryDates = new Set();
+    let attendanceDateCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    let selectedFilterDates = new Set();
     let isCloudConnected = false;
     let db = null;
     let auth = null;
@@ -682,21 +799,18 @@
       ];
     }
 
-    function setCloudStatus(connected, label, detail = '') {
+    function setCloudStatus(connected, label) {
       isCloudConnected = connected;
       const dot = document.getElementById('cloud-status-dot');
       const text = document.getElementById('cloud-status-text');
-      const detailEl = document.getElementById('cloud-status-detail');
       if (!dot || !text) return;
 
       if (connected) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1';
-        text.textContent = label || 'Live Cloud Sync Active';
-        if (detailEl) detailEl.textContent = detail || 'Connected to Firebase Firestore';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        text.textContent = label || 'Live Cloud Database Synced';
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-300 shrink-0 mt-1';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300 shrink-0';
         text.textContent = label || 'Local Device Storage Mode';
-        if (detailEl) detailEl.textContent = detail;
       }
     }
 
@@ -717,8 +831,9 @@
       }
 
       if (!resolvedConfig) {
+        // Fallback to localStorage if Firebase keys aren't configured yet
         loadLocalFallback();
-        setCloudStatus(false, 'No Firebase Keys Found', 'Paste your 6 keys into CUSTOM_FIREBASE_CONFIG');
+        setCloudStatus(false, 'Local Storage (Add Firebase Config for Multi-Device)');
         return;
       }
 
@@ -749,29 +864,19 @@
             });
             attendanceRecords = fetched;
             localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(attendanceRecords));
-            setCloudStatus(true, 'Live Cloud Sync Active', `Project: ${resolvedConfig.projectId}`);
+            setCloudStatus(true, 'Live Cloud Sync Active');
             renderDashboard();
           },
           (error) => {
             console.error('Firestore listener error:', error);
             loadLocalFallback();
-            const code = error?.code || 'permission-denied';
-            setCloudStatus(false, 'Firestore Blocked', `Error: ${code} — Check Firestore Rules`);
-            showToast(`Cloud Sync blocked (${code}). Check Firestore Rules.`, 'error');
+            setCloudStatus(false, 'Offline Fallback Storage');
           }
         );
       } catch (err) {
         console.error('Cloud init failed:', err);
         loadLocalFallback();
-        const code = err?.code || err?.message || 'init-error';
-        let hint = code;
-        if (String(code).includes('unauthorized-domain')) {
-          hint = `Add "${window.location.hostname}" to Firebase Auth > Settings > Authorized domains`;
-        } else if (String(code).includes('operation-not-allowed') || String(code).includes('admin-restricted-operation')) {
-          hint = 'Turn ON Anonymous sign-in in Firebase Auth > Sign-in method';
-        }
-        setCloudStatus(false, 'Cloud Connection Error', hint);
-        showToast(`Cloud Error: ${hint}`, 'error');
+        setCloudStatus(false, 'Local Device Storage Mode');
       }
     }
 
@@ -829,28 +934,11 @@
 
     // ==================== SESSION & LOGOUT ====================
     function logout() {
+      localStorage.removeItem(SESSION_KEY);
       try {
-        localStorage.removeItem(SESSION_KEY);
+        window.location.replace('login.html');
       } catch (e) {
-        // Ignore storage errors
-      }
-
-      const isIsolatedSandboxedFrame =
-        window.location.protocol === 'about:' ||
-        window.location.protocol === 'blob:' ||
-        window.location.protocol === 'data:';
-
-      if (isIsolatedSandboxedFrame) {
-        showToast('Signed out! Open index.html to sign back in.');
-        return;
-      }
-
-      // Build clean relative URL to index.html so it works on GitHub Pages subfolders & local servers
-      try {
-        const loginUrl = new URL('index.html', window.location.href).href;
-        window.location.assign(loginUrl);
-      } catch (e) {
-        window.location.href = './index.html';
+        showToast('Signed out. Open login.html to sign back in.');
       }
     }
 
@@ -886,8 +974,6 @@
         : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-accent/15 text-accent';
 
       const nameInput = document.getElementById('input-name');
-      const dateInput = document.getElementById('input-date');
-      dateInput.value = getOffsetDate(0);
 
       if (isAdmin) {
         document.getElementById('page-title').textContent = 'Admin Attendance Dashboard';
@@ -911,7 +997,7 @@
         nameInput.disabled = true;
       }
 
-      setAttendanceStatus('Absent');
+      setAttendanceStatus('Present');
       renderDashboard();
     }
 
@@ -944,6 +1030,140 @@
       lucide.createIcons();
     }
 
+    function renderSelectedAttendanceDates() {
+      const container = document.getElementById('selected-attendance-dates');
+      const toggleLabel = document.getElementById('attendance-date-toggle-label');
+      toggleLabel.textContent = selectedEntryDates.size
+        ? `Selected dates (${selectedEntryDates.size})`
+        : 'Select dates';
+
+      const dateChips = [...selectedEntryDates].sort().map((date) => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-50 text-orange-800 text-xs font-medium border border-orange-200';
+
+        const label = document.createElement('span');
+        label.textContent = formatDisplayDate(date);
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'font-bold leading-none hover:text-rose-700 cursor-pointer';
+        removeButton.setAttribute('aria-label', `Remove ${formatDisplayDate(date)} attendance date`);
+        removeButton.textContent = '×';
+        removeButton.addEventListener('click', () => {
+          selectedEntryDates.delete(date);
+          renderSelectedAttendanceDates();
+          if (!document.getElementById('attendance-date-modal').classList.contains('hidden')) {
+            renderAttendanceDateCalendar();
+          }
+        });
+
+        chip.append(label, removeButton);
+        return chip;
+      });
+
+      container.replaceChildren(...dateChips);
+      container.classList.toggle('hidden', selectedEntryDates.size === 0);
+    }
+
+    function renderAttendanceDateCalendar() {
+      const monthLabel = document.getElementById('attendance-date-calendar-month');
+      const daysContainer = document.getElementById('attendance-date-calendar-days');
+      const year = attendanceDateCalendarMonth.getFullYear();
+      const month = attendanceDateCalendarMonth.getMonth();
+      const firstWeekday = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      monthLabel.textContent = attendanceDateCalendarMonth.toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric'
+      });
+      daysContainer.replaceChildren();
+
+      for (let i = 0; i < firstWeekday; i += 1) {
+        const spacer = document.createElement('span');
+        spacer.setAttribute('aria-hidden', 'true');
+        daysContainer.appendChild(spacer);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isSelected = selectedEntryDates.has(date);
+        const dayButton = document.createElement('button');
+        dayButton.type = 'button';
+        dayButton.textContent = String(day);
+        dayButton.className = isSelected
+          ? 'h-9 w-full rounded-lg bg-orange-600 text-white text-sm font-semibold cursor-pointer'
+          : 'h-9 w-full rounded-lg text-slate-700 text-sm hover:bg-orange-50 cursor-pointer';
+        dayButton.setAttribute('aria-label', formatDisplayDate(date));
+        dayButton.setAttribute('aria-pressed', String(isSelected));
+        dayButton.addEventListener('click', () => {
+          if (document.getElementById('edit-record-id').value) {
+            selectedEntryDates.clear();
+            selectedEntryDates.add(date);
+          } else if (selectedEntryDates.has(date)) {
+            selectedEntryDates.delete(date);
+          } else {
+            selectedEntryDates.add(date);
+          }
+          renderSelectedAttendanceDates();
+          renderAttendanceDateCalendar();
+        });
+        daysContainer.appendChild(dayButton);
+      }
+
+      lucide.createIcons();
+    }
+
+    function openAttendanceDateModal() {
+      const firstSelectedDate = [...selectedEntryDates].sort()[0];
+      if (firstSelectedDate) {
+        const [year, month] = firstSelectedDate.split('-').map(Number);
+        attendanceDateCalendarMonth = new Date(year, month - 1, 1);
+      }
+      document.getElementById('attendance-date-modal-help').textContent =
+        document.getElementById('edit-record-id').value
+          ? 'Choose one date for this record.'
+          : 'Choose multiple days. Each date saves as a separate record.';
+      document.getElementById('attendance-date-modal').classList.remove('hidden');
+      document.getElementById('attendance-date-toggle').setAttribute('aria-expanded', 'true');
+      renderAttendanceDateCalendar();
+      document.getElementById('attendance-date-modal-close').focus();
+    }
+
+    function toggleAttendanceDateModal() {
+      const modal = document.getElementById('attendance-date-modal');
+      if (modal.classList.contains('hidden')) {
+        openAttendanceDateModal();
+      } else {
+        closeAttendanceDateModal();
+      }
+    }
+
+    function closeAttendanceDateModal(restoreFocus = true) {
+      const modal = document.getElementById('attendance-date-modal');
+      const wasOpen = !modal.classList.contains('hidden');
+      modal.classList.add('hidden');
+      document.getElementById('attendance-date-toggle').setAttribute('aria-expanded', 'false');
+      if (restoreFocus && wasOpen) document.getElementById('attendance-date-toggle').focus();
+    }
+
+    function changeAttendanceDateCalendarMonth(monthOffset) {
+      attendanceDateCalendarMonth = new Date(
+        attendanceDateCalendarMonth.getFullYear(),
+        attendanceDateCalendarMonth.getMonth() + monthOffset,
+        1
+      );
+      renderAttendanceDateCalendar();
+    }
+
+    function clearSelectedAttendanceDates() {
+      selectedEntryDates.clear();
+      renderSelectedAttendanceDates();
+      if (!document.getElementById('attendance-date-modal').classList.contains('hidden')) {
+        renderAttendanceDateCalendar();
+      }
+    }
+
     // ==================== CLOUD + FALLBACK CRUD OPERATIONS ====================
     document.getElementById('attendance-form').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -952,12 +1172,19 @@
       const name = currentSession.role === 'employee'
         ? currentSession.name
         : document.getElementById('input-name').value.trim();
-      const date = document.getElementById('input-date').value;
+      const dates = editId
+        ? [...selectedEntryDates].slice(0, 1)
+        : [...selectedEntryDates].sort();
       const status = document.getElementById('input-status').value;
       let reason = document.getElementById('input-reason').value.trim();
 
-      if (!name || !date) {
-        showToast('Employee name and date are required.', 'error');
+      if (!name || dates.length === 0) {
+        showToast('Employee name and at least one date are required.', 'error');
+        if (dates.length === 0) openAttendanceDateModal();
+        return;
+      }
+      if (!editId && dates.length > 500) {
+        showToast('Choose 500 dates or fewer per save.', 'error');
         return;
       }
 
@@ -982,7 +1209,7 @@
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'attendance_records', editId);
             await updateDoc(docRef, {
               name,
-              date,
+              date: dates[0],
               status,
               reason,
               updatedAt: new Date().toISOString()
@@ -990,15 +1217,23 @@
             showToast('Attendance record updated in cloud.');
             cancelEditMode();
           } else {
-            await addDoc(getRecordsCollectionRef(), {
-              name,
-              date,
-              status,
-              reason,
-              loggedBy: currentSession.name,
-              createdAt: new Date().toISOString()
+            const batch = writeBatch(db);
+            const collectionRef = getRecordsCollectionRef();
+            const createdAt = new Date().toISOString();
+            dates.forEach((date) => {
+              batch.set(doc(collectionRef), {
+                name,
+                date,
+                status,
+                reason,
+                loggedBy: currentSession.name,
+                createdAt
+              });
             });
-            showToast(`Saved ${name} (${status}) to shared cloud database.`);
+            await batch.commit();
+            showToast(`Saved ${dates.length} attendance record${dates.length === 1 ? '' : 's'} for ${name} to shared cloud database.`);
+            clearSelectedAttendanceDates();
+            closeAttendanceDateModal(false);
             if (currentSession.role === 'admin') {
               document.getElementById('input-name').value = '';
             }
@@ -1010,22 +1245,26 @@
           if (editId) {
             const idx = attendanceRecords.findIndex((r) => r.id === editId);
             if (idx !== -1) {
-              attendanceRecords[idx] = { ...attendanceRecords[idx], name, date, status, reason };
+              attendanceRecords[idx] = { ...attendanceRecords[idx], name, date: dates[0], status, reason };
             }
             saveLocalFallback();
             showToast('Attendance record updated.');
             cancelEditMode();
           } else {
-            attendanceRecords.unshift({
-              id: 'rec-' + Date.now(),
+            const createdAt = new Date().toISOString();
+            const idPrefix = Date.now();
+            attendanceRecords.unshift(...dates.map((date, index) => ({
+              id: `rec-${idPrefix}-${index}`,
               name,
               date,
               status,
               reason,
-              createdAt: new Date().toISOString()
-            });
+              createdAt
+            })));
             saveLocalFallback();
-            showToast(`Attendance logged for ${name} (${status}).`);
+            showToast(`Logged ${dates.length} attendance record${dates.length === 1 ? '' : 's'} for ${name}.`);
+            clearSelectedAttendanceDates();
+            closeAttendanceDateModal(false);
             if (currentSession.role === 'admin') {
               document.getElementById('input-name').value = '';
             }
@@ -1049,7 +1288,10 @@
 
       document.getElementById('edit-record-id').value = rec.id;
       document.getElementById('input-name').value = rec.name;
-      document.getElementById('input-date').value = rec.date;
+      clearSelectedAttendanceDates();
+      selectedEntryDates.add(rec.date);
+      renderSelectedAttendanceDates();
+      closeAttendanceDateModal(false);
       setAttendanceStatus(rec.status);
       document.getElementById('input-reason').value = rec.reason;
 
@@ -1062,7 +1304,8 @@
 
     function cancelEditMode() {
       document.getElementById('edit-record-id').value = '';
-      document.getElementById('input-date').value = getOffsetDate(0);
+      clearSelectedAttendanceDates();
+      closeAttendanceDateModal(false);
       setAttendanceStatus('Present');
       document.getElementById('input-reason').value = '';
       document.getElementById('cancel-edit-btn').classList.add('hidden');
@@ -1083,41 +1326,123 @@
       const rec = attendanceRecords.find((r) => r.id === id);
       if (!rec) return;
 
-      pendingDeleteId = id;
+      pendingDeleteIds = [id];
+      document.getElementById('confirm-title').textContent = 'Delete Attendance Record?';
       document.getElementById('confirm-message').textContent =
         `Are you sure you want to delete ${rec.name}'s ${rec.status} record on ${formatDisplayDate(rec.date)}?`;
+      document.getElementById('confirm-ok').textContent = 'Delete Record';
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function getSelectedRecords() {
+      if (!currentSession) return [];
+      return attendanceRecords.filter((rec) =>
+        selectedRecordIds.has(rec.id) &&
+        (currentSession.role === 'admin' || (rec.name || '').toLowerCase() === currentSession.name.toLowerCase())
+      );
+    }
+
+    function updateBulkDeleteControls(visibleRecords) {
+      const selectedCount = getSelectedRecords().length;
+      document.getElementById('selected-record-count').textContent = `${selectedCount} selected`;
+      document.getElementById('delete-selected-records-btn').disabled = selectedCount === 0;
+
+      const deleteAllButton = document.getElementById('delete-all-records-btn');
+      const isAdmin = currentSession?.role === 'admin';
+      deleteAllButton.classList.toggle('hidden', !isAdmin);
+      deleteAllButton.disabled = attendanceRecords.length === 0;
+
+      const selectAll = document.getElementById('select-all-records');
+      const visibleSelectedCount = visibleRecords.filter((rec) => selectedRecordIds.has(rec.id)).length;
+      selectAll.checked = visibleRecords.length > 0 && visibleSelectedCount === visibleRecords.length;
+      selectAll.indeterminate = visibleSelectedCount > 0 && visibleSelectedCount < visibleRecords.length;
+      selectAll.disabled = visibleRecords.length === 0;
+    }
+
+    function toggleAllVisibleRecords(checked) {
+      getFilteredRecords().forEach((rec) => {
+        if (checked) selectedRecordIds.add(rec.id);
+        else selectedRecordIds.delete(rec.id);
+      });
+      renderDashboard();
+    }
+
+    function promptDeleteSelectedRecords() {
+      const records = getSelectedRecords();
+      if (records.length === 0) {
+        showToast('Select at least one attendance record to delete.', 'error');
+        return;
+      }
+
+      pendingDeleteIds = records.map((rec) => rec.id);
+      document.getElementById('confirm-title').textContent = 'Delete Selected Records?';
+      document.getElementById('confirm-message').textContent =
+        `Delete ${records.length} selected attendance record${records.length === 1 ? '' : 's'}? This action cannot be undone.`;
+      document.getElementById('confirm-ok').textContent = `Delete ${records.length} Record${records.length === 1 ? '' : 's'}`;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function promptDeleteAllRecords() {
+      if (currentSession?.role !== 'admin') {
+        showToast('Only an administrator can delete all attendance records.', 'error');
+        return;
+      }
+      if (attendanceRecords.length === 0) {
+        showToast('There are no attendance records to delete.', 'error');
+        return;
+      }
+
+      pendingDeleteIds = attendanceRecords.map((rec) => rec.id);
+      document.getElementById('confirm-title').textContent = 'Delete All Records?';
+      document.getElementById('confirm-message').textContent =
+        `Delete all ${pendingDeleteIds.length} attendance records, including records hidden by filters? This action cannot be undone.`;
+      document.getElementById('confirm-ok').textContent = 'Delete All Records';
       document.getElementById('confirm-modal').classList.remove('hidden');
     }
 
     document.getElementById('confirm-cancel').addEventListener('click', () => {
-      pendingDeleteId = null;
+      pendingDeleteIds = [];
+      document.getElementById('confirm-title').textContent = 'Delete Attendance Record?';
+      document.getElementById('confirm-ok').textContent = 'Delete Record';
       document.getElementById('confirm-modal').classList.add('hidden');
     });
 
     document.getElementById('confirm-ok').addEventListener('click', async () => {
-      if (pendingDeleteId) {
-        const targetId = pendingDeleteId;
-        pendingDeleteId = null;
-        document.getElementById('confirm-modal').classList.add('hidden');
+      const targetIds = [...new Set(pendingDeleteIds)];
+      if (targetIds.length === 0) return;
 
-        try {
-          if (isCloudConnected && db && currentUser) {
-            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'attendance_records', targetId);
-            await deleteDoc(docRef);
-          } else {
-            attendanceRecords = attendanceRecords.filter((r) => r.id !== targetId);
-            saveLocalFallback();
-            renderDashboard();
-          }
+      pendingDeleteIds = [];
+      document.getElementById('confirm-modal').classList.add('hidden');
+      const confirmButton = document.getElementById('confirm-ok');
+      confirmButton.disabled = true;
 
-          if (document.getElementById('edit-record-id').value === targetId) {
-            cancelEditMode();
+      try {
+        if (isCloudConnected && db && currentUser) {
+          for (let start = 0; start < targetIds.length; start += 500) {
+            const batch = writeBatch(db);
+            targetIds.slice(start, start + 500).forEach((id) => {
+              batch.delete(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_records', id));
+            });
+            await batch.commit();
           }
-          showToast('Record deleted permanently.');
-        } catch (err) {
-          console.error('Delete error:', err);
-          showToast('Could not delete record.', 'error');
+        } else {
+          const targetIdSet = new Set(targetIds);
+          attendanceRecords = attendanceRecords.filter((rec) => !targetIdSet.has(rec.id));
+          saveLocalFallback();
         }
+
+        const targetIdSet = new Set(targetIds);
+        selectedRecordIds = new Set([...selectedRecordIds].filter((id) => !targetIdSet.has(id)));
+        if (targetIdSet.has(document.getElementById('edit-record-id').value)) cancelEditMode();
+        renderDashboard();
+        showToast(targetIds.length === 1 ? 'Record deleted permanently.' : `${targetIds.length} records deleted permanently.`);
+      } catch (err) {
+        console.error('Bulk delete error:', err);
+        showToast('Could not complete the delete. Some records may already have been deleted.', 'error');
+      } finally {
+        confirmButton.disabled = false;
+        document.getElementById('confirm-title').textContent = 'Delete Attendance Record?';
+        confirmButton.textContent = 'Delete Record';
       }
     });
 
@@ -1151,6 +1476,52 @@
     }
 
     // ==================== FILTERING & RENDERING ====================
+    function renderSelectedDateFilters() {
+      const container = document.getElementById('filter-selected-dates');
+      const dateChips = [...selectedFilterDates].sort().map((date) => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-50 text-orange-800 text-xs font-medium border border-orange-200';
+
+        const label = document.createElement('span');
+        label.textContent = formatDisplayDate(date);
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'font-bold leading-none hover:text-rose-700 cursor-pointer';
+        removeButton.setAttribute('aria-label', `Remove ${formatDisplayDate(date)} date filter`);
+        removeButton.textContent = '×';
+        removeButton.addEventListener('click', () => {
+          selectedFilterDates.delete(date);
+          renderSelectedDateFilters();
+          renderDashboard();
+        });
+
+        chip.append(label, removeButton);
+        return chip;
+      });
+
+      container.replaceChildren(...dateChips);
+    }
+
+    function addSelectedDateFilter() {
+      const dateInput = document.getElementById('filter-date-multiple');
+      const date = dateInput.value;
+      if (!date) {
+        showToast('Choose a date before adding it.', 'error');
+        dateInput.focus();
+        return;
+      }
+      if (selectedFilterDates.has(date)) {
+        showToast('That date is already selected.', 'error');
+        return;
+      }
+
+      selectedFilterDates.add(date);
+      dateInput.value = '';
+      renderSelectedDateFilters();
+      renderDashboard();
+    }
+
     function getFilteredRecords() {
       const isAdmin = currentSession && currentSession.role === 'admin';
       const scoped = isAdmin
@@ -1161,6 +1532,7 @@
       const statusVal = document.getElementById('filter-status').value;
       const fromDate = document.getElementById('filter-date-from').value;
       const toDate = document.getElementById('filter-date-to').value;
+      const selectedDates = selectedFilterDates;
 
       return scoped
         .filter((rec) => {
@@ -1171,7 +1543,8 @@
           const matchesStatus = statusVal === 'ALL' || rec.status === statusVal;
           const matchesFrom = !fromDate || rec.date >= fromDate;
           const matchesTo = !toDate || rec.date <= toDate;
-          return matchesSearch && matchesStatus && matchesFrom && matchesTo;
+          const matchesSelectedDate = selectedDates.size === 0 || selectedDates.has(rec.date);
+          return matchesSearch && matchesStatus && matchesFrom && matchesTo && matchesSelectedDate;
         })
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     }
@@ -1181,6 +1554,9 @@
       document.getElementById('filter-status').value = 'ALL';
       document.getElementById('filter-date-from').value = '';
       document.getElementById('filter-date-to').value = '';
+      document.getElementById('filter-date-multiple').value = '';
+      selectedFilterDates.clear();
+      renderSelectedDateFilters();
       renderDashboard();
     }
 
@@ -1193,6 +1569,8 @@
         : attendanceRecords.filter((r) => (r.name || '').toLowerCase() === currentSession.name.toLowerCase());
 
       const filtered = getFilteredRecords();
+      const recordIds = new Set(attendanceRecords.map((rec) => rec.id));
+      selectedRecordIds = new Set([...selectedRecordIds].filter((id) => recordIds.has(id)));
 
       const presentCount = filtered.filter((r) => r.status === 'Present').length;
       const absentCount = filtered.filter((r) => r.status === 'Absent').length;
@@ -1235,6 +1613,15 @@
 
             return `
               <tr class="hover:bg-slate-50/90 transition">
+                <td class="no-print py-3.5 px-4 text-center">
+                  <input
+                    type="checkbox"
+                    class="record-selection-checkbox w-4 h-4 accent-rose-600 cursor-pointer"
+                    data-record-id="${escapeHtml(rec.id)}"
+                    aria-label="Select ${escapeHtml(rec.name)}'s record on ${escapeHtml(formatDisplayDate(rec.date))}"
+                    ${selectedRecordIds.has(rec.id) ? 'checked' : ''}
+                  />
+                </td>
                 <td class="py-3.5 px-6 font-semibold text-slate-900 whitespace-nowrap">
                   <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-full bg-navy/10 text-navy font-bold text-xs flex items-center justify-center shrink-0 no-print">
@@ -1281,6 +1668,15 @@
           .join('');
       }
 
+      tbody.querySelectorAll('.record-selection-checkbox').forEach((checkbox) => {
+        checkbox.addEventListener('change', () => {
+          const id = checkbox.dataset.recordId;
+          if (checkbox.checked) selectedRecordIds.add(id);
+          else selectedRecordIds.delete(id);
+          updateBulkDeleteControls(filtered);
+        });
+      });
+      updateBulkDeleteControls(filtered);
       lucide.createIcons();
     }
 
@@ -1310,20 +1706,30 @@
       const statusFilter = document.getElementById('filter-status').value;
       const fromDate = document.getElementById('filter-date-from').value;
       const toDate = document.getElementById('filter-date-to').value;
+      const selectedDates = [...selectedFilterDates].sort();
 
       let periodText = 'All Recorded Dates';
-      if (fromDate && toDate) {
-        periodText = `${formatDisplayDate(fromDate)} — ${formatDisplayDate(toDate)}`;
-      } else if (fromDate) {
-        periodText = `From ${formatDisplayDate(fromDate)}`;
-      } else if (toDate) {
-        periodText = `Through ${formatDisplayDate(toDate)}`;
+      if (fromDate || toDate) {
+        if (fromDate && toDate) {
+          periodText = `${formatDisplayDate(fromDate)} — ${formatDisplayDate(toDate)}`;
+        } else if (fromDate) {
+          periodText = `From ${formatDisplayDate(fromDate)}`;
+        } else {
+          periodText = `Through ${formatDisplayDate(toDate)}`;
+        }
       } else if (records.length > 0) {
         const oldest = records[records.length - 1].date;
         const newest = records[0].date;
         periodText = oldest === newest
           ? formatDisplayDate(newest)
           : `${formatDisplayDate(oldest)} — ${formatDisplayDate(newest)}`;
+      }
+
+      if (selectedDates.length > 0) {
+        const selectedDateText = selectedDates.map(formatDisplayDate).join(', ');
+        periodText = periodText === 'All Recorded Dates'
+          ? `Selected: ${selectedDateText}`
+          : `${periodText}; Selected: ${selectedDateText}`;
       }
 
       const scopeDetails = [];
@@ -1381,7 +1787,7 @@
             <!-- Executive Header Banner -->
             <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 18px; border-bottom: 1.5px solid #cbd5e1;">
               <div>
-                <img src="img/logo.jpeg" alt="1Vision Media" class="h-20 w-auto" width="200px" />
+                <img src="img/logo.jpeg" alt="1Vision Media" class="h-17 w-auto sm:h-20" />
                 <div style="font-size: 10px; font-weight: 700; color: #c24914; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px;">1Vision Attendance Record</div>
                 <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Phnom Penh, Cambodia • hr-compliance@1vision.com</div>
               </div>
@@ -1460,14 +1866,24 @@
           <!-- Footer & Authorization Signature Block -->
           <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #cbd5e1;">
             <p style="font-size: 10px; color: #475569; margin: 0 0 22px 0; line-height: 1.45;">
-              <strong>Created by TANG SONHENG</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
+              <strong>HR Verification Statement:</strong> This document certifies that the attendance logs listed above accurately reflect official timekeeping and absence submissions recorded in the 1Vision Attendance Record portal as of ${generatedDateStr}.
             </p>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-bottom: 18px;">
-              
+              <div>
+                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
+                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Prepared By: ${escapeHtml(currentSession.name)}</div>
+                <div style="font-size: 10px; color: #64748b;">Role: ${currentSession.role === 'admin' ? 'HR / System Administrator' : 'Verified Employee'} &nbsp;|&nbsp; Date: _______________</div>
+              </div>
+              <div>
+                <div style="border-bottom: 1px solid #64748b; height: 28px; margin-bottom: 6px;"></div>
+                <div style="font-size: 11px; font-weight: 700; color: #9b2416;">Approved By: Operations Director</div>
+                <div style="font-size: 10px; color: #64748b;">Authorized Signature &amp; Stamp &nbsp;|&nbsp; Date: _______________</div>
+              </div>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #94a3b8; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
+              <span>CONFIDENTIAL — INTERNAL CORPORATE HR USE ONLY</span>
               <span>${docRefId} • Generated via 1Vision Attendance Record</span>
             </div>
           </div>
@@ -1496,14 +1912,29 @@
       const btn = document.getElementById('btn-export-pdf');
       const btnLabel = document.getElementById('btn-export-pdf-label');
       const originalText = btnLabel.textContent;
+      const previewModal = document.getElementById('pdf-preview-modal');
+      const previewMount = document.getElementById('pdf-preview-mount');
+      const previewWasOpen = !previewModal.classList.contains('hidden');
+      let previewViewport = null;
+      let previousOverflow = '';
+      let previousScrollTop = 0;
+      let downloadSucceeded = false;
 
       btn.disabled = true;
       btnLabel.textContent = 'Generating PDF...';
 
       try {
-        const offscreenHost = document.getElementById('pdf-offscreen-host');
-        offscreenHost.innerHTML = buildExecutivePdfDocumentHTML();
-        const element = offscreenHost.querySelector('#pdf-export-target');
+        if (!previewWasOpen) openPdfPreview();
+
+        const element = previewMount.querySelector('#pdf-export-target');
+        if (!element) throw new Error('PDF preview content is unavailable.');
+
+        previewViewport = previewMount.parentElement;
+        previousOverflow = previewViewport.style.overflow;
+        previousScrollTop = previewViewport.scrollTop;
+        previewViewport.scrollTop = 0;
+        previewViewport.style.overflow = 'visible';
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
         const todayStr = getOffsetDate(0);
         const fileName = `1Vision-Attendance-Record-${todayStr}.pdf`;
@@ -1516,24 +1947,33 @@
             scale: 2,
             useCORS: true,
             letterRendering: true,
-            backgroundColor: '#ffffff'
+            backgroundColor: '#ffffff',
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: Math.max(window.innerWidth, element.scrollWidth),
+            windowHeight: Math.max(window.innerHeight, element.scrollHeight)
           },
           jsPDF: {
             unit: 'mm',
             format: 'a4',
             orientation: 'portrait'
           },
-          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
         };
 
         await html2pdf().set(opt).from(element).save();
-        offscreenHost.innerHTML = '';
+        downloadSucceeded = true;
         showToast(`Downloaded ${fileName}`);
       } catch (err) {
         console.error('PDF generation failed:', err);
         showToast('PDF export encountered an error. Opening print fallback.', 'error');
         openPdfPreview();
       } finally {
+        if (previewViewport) {
+          previewViewport.style.overflow = previousOverflow;
+          previewViewport.scrollTop = previousScrollTop;
+        }
+        if (!previewWasOpen && downloadSucceeded) closePdfPreview();
         btn.disabled = false;
         btnLabel.textContent = originalText;
       }
@@ -1599,9 +2039,17 @@
     window.startEditRecord = startEditRecord;
     window.cancelEditMode = cancelEditMode;
     window.promptDeleteRecord = promptDeleteRecord;
+    window.promptDeleteSelectedRecords = promptDeleteSelectedRecords;
+    window.promptDeleteAllRecords = promptDeleteAllRecords;
+    window.toggleAllVisibleRecords = toggleAllVisibleRecords;
     window.resetDemoData = resetDemoData;
     window.renderDashboard = renderDashboard;
     window.clearFilters = clearFilters;
+    window.addSelectedDateFilter = addSelectedDateFilter;
+    window.toggleAttendanceDateModal = toggleAttendanceDateModal;
+    window.closeAttendanceDateModal = closeAttendanceDateModal;
+    window.changeAttendanceDateCalendarMonth = changeAttendanceDateCalendarMonth;
+    window.clearSelectedAttendanceDates = clearSelectedAttendanceDates;
     window.openPdfPreview = openPdfPreview;
     window.closePdfPreview = closePdfPreview;
     window.downloadProfessionalPDF = downloadProfessionalPDF;
@@ -1610,6 +2058,15 @@
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
+      const attendanceDateModal = document.getElementById('attendance-date-modal');
+      attendanceDateModal.addEventListener('click', (event) => {
+        if (event.target === event.currentTarget) closeAttendanceDateModal();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !attendanceDateModal.classList.contains('hidden')) {
+          closeAttendanceDateModal();
+        }
+      });
 
       try {
         const savedRaw = localStorage.getItem(SESSION_KEY);
@@ -1633,10 +2090,10 @@
           applyRoleUI();
           await initCloudDatabase();
         } else {
-          window.location.replace('index.html');
+          window.location.replace('login.html');
         }
       } catch (e) {
-        window.location.replace('index.html');
+        window.location.replace('login.html');
       }
     });
   </script>
